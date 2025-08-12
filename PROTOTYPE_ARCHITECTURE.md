@@ -145,26 +145,23 @@ flowchart TD
 
 ```
 thrads-prototype/
-├── cdk/                           # CDK Infrastructure
-│   ├── lib/
-│   │   ├── agentcore-stack.ts     # AgentCore Runtime
-│   │   ├── data-stack.ts          # DynamoDB + S3
-│   │   └── streamlit-stack.ts     # Streamlit hosting
-│   └── bin/
-│       └── deploy.ts
-├── agents/                        # Strands Agents
+├── infrastructure/                # Python Infrastructure (Python 3.13)
+│   ├── agentcore_setup.py        # AgentCore Runtime setup
+│   ├── aws_resources.py          # DynamoDB + S3 setup
+│   └── deployment.py             # Deployment scripts
+├── agents/                        # Strands Agents (Python 3.13)
 │   ├── campaign_orchestrator.py
 │   ├── brand_discovery.py
 │   ├── trend_collector.py
 │   ├── brand_matcher.py
 │   └── copy_generator.py
-├── tools/                         # Agent Tools (@tool)
+├── tools/                         # Agent Tools (@tool) (Python 3.13)
 │   ├── discovery_tools.py        # ProductHunt API
 │   ├── collection_tools.py       # YouTube + Twitter
 │   ├── validation_tools.py       # DuckDuckGo + PyTrends
 │   ├── matching_tools.py         # Brand lookup + alignment
 │   └── generation_tools.py       # Publisher/Advertiser email copy
-├── streamlit_app/                 # Streamlit Interface
+├── streamlit_app/                 # Streamlit Interface (Python 3.13)
 │   ├── app.py
 │   ├── components/
 │   └── utils/
@@ -173,10 +170,12 @@ thrads-prototype/
 │       ├── publishers.json        # Publisher brands from ProductHunt
 │       ├── advertisers.json       # Advertiser brands from ProductHunt
 │       └── target_brands.json     # Combined brand database
-├── runtime/                       # AgentCore Runtime
+├── runtime/                       # AgentCore Runtime (Python 3.13)
 │   ├── app.py                     # Runtime entrypoints
-│   └── handlers.py
-└── requirements.txt
+│   ├── handlers.py                # Agent handlers
+│   └── agentcore_client.py        # AgentCore Python client
+├── requirements.txt               # Python 3.13 dependencies
+└── pyproject.toml                 # Python 3.13 project config
 ```
 
 ## 🔄 Workflow

@@ -5,25 +5,39 @@ Build a Streamlit prototype to demonstrate AI-powered email copy generation usin
 
 ## 📋 Action Items for Prototype Development
 
-### 1. Brand Discovery Agent with ProductHunt API
+### 1. Python 3.13 Infrastructure Setup
+**User Story**: As a remote team, I need Python 3.13 infrastructure for AgentCore and all components.
+
+**Action Items**:
+1.1. [ ] Set up Python 3.13 virtual environment
+1.2. [ ] Create infrastructure/agentcore_setup.py for AgentCore Runtime
+1.3. [ ] Create infrastructure/aws_resources.py for DynamoDB + S3 setup
+1.4. [ ] Create infrastructure/deployment.py for Python-based deployment
+1.5. [ ] Create pyproject.toml with Python 3.13 configuration
+1.6. [ ] Create requirements.txt with Python 3.13 compatible packages
+1.7. [ ] Test Python 3.13 environment setup
+
+**Success Criteria**: Python 3.13 environment working, infrastructure scripts functional
+
+### 2. Brand Discovery Agent with ProductHunt API
 **User Story**: As a remote team, I need to discover real publisher and advertiser brands using ProductHunt API.
 
 **Action Items**:
-1.1. [ ] Create tools/discovery_tools.py
-1.2. [ ] Implement `@tool search_producthunt_publishers(query)` for platform/developer tools
-1.3. [ ] Implement `@tool search_producthunt_advertisers(query)` for consumer products
-1.4. [ ] Implement `@tool get_product_details(product_id)` for brand profiles
-1.5. [ ] Create agents/brand_discovery.py with Strands Agent
-1.6. [ ] Configure Brand Discovery Agent with ProductHunt tools
-1.7. [ ] Add system prompt for brand classification (publisher vs advertiser)
-1.8. [ ] Search for conversational AI and developer tools (publishers)
-1.9. [ ] Search for consumer products and services (advertisers)
-1.10. [ ] Generate brand profiles with ProductHunt data
-1.11. [ ] Test ProductHunt API integration
+2.1. [ ] Create tools/discovery_tools.py (Python 3.13)
+2.2. [ ] Implement `@tool search_producthunt_publishers(query)` for platform/developer tools
+2.3. [ ] Implement `@tool search_producthunt_advertisers(query)` for consumer products
+2.4. [ ] Implement `@tool get_product_details(product_id)` for brand profiles
+2.5. [ ] Create agents/brand_discovery.py with Strands Agent (Python 3.13)
+2.6. [ ] Configure Brand Discovery Agent with ProductHunt tools
+2.7. [ ] Add system prompt for brand classification (publisher vs advertiser)
+2.8. [ ] Search for conversational AI and developer tools (publishers)
+2.9. [ ] Search for consumer products and services (advertisers)
+2.10. [ ] Generate brand profiles with ProductHunt data
+2.11. [ ] Test ProductHunt API integration
 
 **Success Criteria**: ProductHunt API working, brands classified correctly, real brand data collected
 
-### 2. AWS S3 Brand Database Setup with Real Data
+### 3. AWS S3 Brand Database Setup with Real Data
 **User Story**: As a remote team, I need centralized brand data from ProductHunt accessible from AWS.
 
 **Action Items**:
@@ -42,12 +56,12 @@ Build a Streamlit prototype to demonstrate AI-powered email copy generation usin
 
 **Success Criteria**: S3 bucket accessible, real ProductHunt brand data loads correctly, 20+ total brands
 
-### 3. Basic Streamlit Interface with AWS Integration
+### 4. Basic Streamlit Interface with AWS Integration (Python 3.13)
 **User Story**: As a marketing manager, I need a simple interface that works with AWS data.
 
 **Action Items**:
-2.1. [ ] Create streamlit_app/app.py with basic structure
-2.2. [ ] Add AWS credentials configuration (use thrad-dev profile)
+3.1. [ ] Create streamlit_app/app.py with basic structure (Python 3.13)
+3.2. [ ] Add AWS credentials configuration (use thrad-dev profile)
 2.3. [ ] Add brand type selection radio buttons (Publisher/Advertiser)
 2.4. [ ] Add brand selection dropdown (filtered by type from S3)
 2.5. [ ] Add campaign goal selection (context-aware):
@@ -60,12 +74,12 @@ Build a Streamlit prototype to demonstrate AI-powered email copy generation usin
 
 **Success Criteria**: Interface loads, S3 data populates dropdowns, form validation works
 
-### 4. Collection & Validation Tools Development
+### 5. Collection & Validation Tools Development (Python 3.13)
 **User Story**: As the Trend Collector Agent, I need tools to fetch and validate trends.
 
 **Action Items**:
-3.1. [ ] Create tools/collection_tools.py
-3.2. [ ] Implement `@tool get_youtube_trends(category_id, region)` with YouTube Data API v3
+5.1. [ ] Create tools/collection_tools.py (Python 3.13)
+5.2. [ ] Implement `@tool get_youtube_trends(category_id, region)` with YouTube Data API v3
 3.3. [ ] Implement `@tool get_twitter_trends(woeid)` with Twitter API v1.1
 3.4. [ ] Create tools/validation_tools.py
 3.5. [ ] Implement `@tool validate_with_duckduckgo(keyword)` using duckduckgo-search
@@ -77,12 +91,12 @@ Build a Streamlit prototype to demonstrate AI-powered email copy generation usin
 
 **Success Criteria**: All 4 tools return data, error handling works, S3 caching functional
 
-### 5. Brand Matching Tools with Customer Perspective
+### 6. Brand Matching Tools with Customer Perspective (Python 3.13)
 **User Story**: As the Brand Matcher Agent, I need tools to match trends with brands considering their customer type.
 
 **Action Items**:
-4.1. [ ] Create tools/matching_tools.py
-4.2. [ ] Implement `@tool get_brand_profile(brand_name, brand_type)` with S3 lookup
+6.1. [ ] Create tools/matching_tools.py (Python 3.13)
+6.2. [ ] Implement `@tool get_brand_profile(brand_name, brand_type)` with S3 lookup
 4.3. [ ] Implement `@tool calculate_brand_trend_alignment(brand, trend, customer_perspective)`
 4.4. [ ] Add publisher-specific matching algorithm:
    - Platform engagement keywords
@@ -98,12 +112,12 @@ Build a Streamlit prototype to demonstrate AI-powered email copy generation usin
 
 **Success Criteria**: Brand profiles load from S3, alignment scores calculated correctly, customer perspective affects matching
 
-### 6. Copy Generation Tools with Customer Perspective
+### 7. Copy Generation Tools with Customer Perspective (Python 3.13)
 **User Story**: As the Copy Generator Agent, I need tools to create customer-specific email copy.
 
 **Action Items**:
-5.1. [ ] Create tools/generation_tools.py
-5.2. [ ] Implement `@tool generate_publisher_email_copy(brand_profile, trends, goal)`
+7.1. [ ] Create tools/generation_tools.py (Python 3.13)
+7.2. [ ] Implement `@tool generate_publisher_email_copy(brand_profile, trends, goal)`
 5.3. [ ] Implement `@tool generate_advertiser_email_copy(brand_profile, trends, goal)`
 5.4. [ ] Implement `@tool create_trend_hook(trend, brand, customer_perspective)`
 5.5. [ ] Add publisher-focused copy templates:
@@ -120,12 +134,12 @@ Build a Streamlit prototype to demonstrate AI-powered email copy generation usin
 
 **Success Criteria**: Customer-specific copy generated, trend hooks integrated naturally, multiple variations created
 
-### 7. Specialized Strands Agents Development
+### 8. Specialized Strands Agents Development (Python 3.13)
 **User Story**: As the system, I need specialized agents to handle specific tasks.
 
 **Action Items**:
-7.1. [ ] Create agents/trend_collector.py with Strands Agent
-7.2. [ ] Configure Trend Collector with tools: get_youtube_trends, get_twitter_trends, validate_with_duckduckgo, validate_with_google_trends
+8.1. [ ] Create agents/trend_collector.py with Strands Agent (Python 3.13)
+8.2. [ ] Configure Trend Collector with tools: get_youtube_trends, get_twitter_trends, validate_with_duckduckgo, validate_with_google_trends
 7.3. [ ] Add system prompt for trend collection and validation
 7.4. [ ] Create agents/brand_matcher.py with Strands Agent
 7.5. [ ] Configure Brand Matcher with tools: get_brand_profile, calculate_brand_trend_alignment
@@ -138,12 +152,12 @@ Build a Streamlit prototype to demonstrate AI-powered email copy generation usin
 
 **Success Criteria**: 3 specialized agents functional, tools integrated correctly, Bedrock Claude working
 
-### 8. Campaign Orchestrator Agent Development
+### 9. Campaign Orchestrator Agent Development (Python 3.13)
 **User Story**: As the system, I need a coordinator to manage the campaign generation process.
 
 **Action Items**:
-8.1. [ ] Create agents/orchestrator.py with Strands Agent
-8.2. [ ] Implement `@tool call_brand_discovery(search_query, brand_type)` 
+9.1. [ ] Create agents/orchestrator.py with Strands Agent (Python 3.13)
+9.2. [ ] Implement `@tool call_brand_discovery(search_query, brand_type)` 
 8.3. [ ] Implement `@tool call_trend_collector(region, brand_industry)` 
 8.4. [ ] Implement `@tool call_brand_matcher(brand_name, brand_type, trends)`
 8.5. [ ] Implement `@tool call_copy_generator(brand_matches, goal, customer_perspective)`
@@ -155,12 +169,27 @@ Build a Streamlit prototype to demonstrate AI-powered email copy generation usin
 
 **Success Criteria**: Orchestrator coordinates all agents including brand discovery, workflow completes successfully, campaign generated
 
-### 9. Streamlit Agent Integration
+### 10. AgentCore Runtime Integration (Python 3.13)
+**User Story**: As a developer, I need to deploy agents to AgentCore Runtime using Python 3.13.
+
+**Action Items**:
+10.1. [ ] Create runtime/agentcore_client.py (Python 3.13)
+10.2. [ ] Create runtime/app.py with AgentCore entrypoints
+10.3. [ ] Create runtime/handlers.py for agent request handling
+10.4. [ ] Deploy all 5 agents to AgentCore Runtime
+10.5. [ ] Configure agent routing and load balancing
+10.6. [ ] Test agent invocation through AgentCore
+10.7. [ ] Add monitoring and logging
+10.8. [ ] Performance testing (<60 seconds total)
+
+**Success Criteria**: All agents deployed to AgentCore, runtime responsive, performance acceptable
+
+### 11. Streamlit Agent Integration (Python 3.13)
 **User Story**: As a marketing manager, I need to interact with agents through Streamlit.
 
 **Action Items**:
-8.1. [ ] Import all Strands agents into streamlit_app/app.py
-8.2. [ ] Create campaign_generation() function to call orchestrator
+11.1. [ ] Import all Strands agents into streamlit_app/app.py (Python 3.13)
+11.2. [ ] Create campaign_generation() function to call AgentCore orchestrator
 8.3. [ ] Add progress tracking with st.progress() and st.status()
 8.4. [ ] Add real-time status updates during agent execution
 8.5. [ ] Handle agent errors with try/catch and user-friendly messages
@@ -170,11 +199,11 @@ Build a Streamlit prototype to demonstrate AI-powered email copy generation usin
 
 **Success Criteria**: Streamlit calls agents successfully, progress shown, errors handled gracefully
 
-### 10. Enhanced Interface with Customer Perspective
+### 12. Enhanced Interface with Customer Perspective (Python 3.13)
 **User Story**: As a marketing manager, I need an interface that adapts to different customer types.
 
 **Action Items**:
-9.1. [ ] Add dynamic campaign goal selection based on brand type:
+12.1. [ ] Add dynamic campaign goal selection based on brand type (Python 3.13):
    - Publisher goals: "App Downloads", "Platform Engagement", "Revenue Growth"
    - Advertiser goals: "Product Launch", "Brand Awareness", "Purchase Conversion"
 9.2. [ ] Add region selection with API mapping:
@@ -191,11 +220,11 @@ Build a Streamlit prototype to demonstrate AI-powered email copy generation usin
 
 **Success Criteria**: Interface adapts to customer type, results clearly organized, export works
 
-### 11. Results Dashboard Enhancement
+### 13. Results Dashboard Enhancement (Python 3.13)
 **User Story**: As a marketing manager, I want to review campaign results effectively.
 
 **Action Items**:
-10.1. [ ] Display validated trends with authenticity scores (0-1 scale)
+13.1. [ ] Display validated trends with authenticity scores (0-1 scale) (Python 3.13)
 10.2. [ ] Show brand matches with alignment reasoning and scores
 10.3. [ ] Present email copy variations in comparison format
 10.4. [ ] Add copy editing with st.text_area for subject and body
@@ -206,11 +235,11 @@ Build a Streamlit prototype to demonstrate AI-powered email copy generation usin
 
 **Success Criteria**: Results clearly presented, copy editable, campaign saveable
 
-### 12. End-to-End Testing
+### 14. End-to-End Testing (Python 3.13)
 **User Story**: As a developer, I need to ensure the complete system works correctly.
 
 **Action Items**:
-11.1. [ ] Test complete campaign generation flow for publishers
+14.1. [ ] Test complete campaign generation flow for publishers (Python 3.13)
 11.2. [ ] Test complete campaign generation flow for advertisers
 11.3. [ ] Validate all API connections (YouTube, Twitter, DuckDuckGo, PyTrends)
 11.4. [ ] Test error handling for API failures
@@ -222,11 +251,11 @@ Build a Streamlit prototype to demonstrate AI-powered email copy generation usin
 
 **Success Criteria**: All flows work, APIs functional, copy quality high, performance acceptable
 
-### 13. Demo Preparation with Customer Perspectives
+### 15. Demo Preparation with Customer Perspectives
 **User Story**: As Thrads team, I need a compelling demo showing AI value for both customer types.
 
 **Action Items**:
-12.1. [ ] Prepare publisher demo scenario:
+15.1. [ ] Prepare publisher demo scenario:
    - Brand: Fuego.io (mobile commerce platform)
    - Goal: App Downloads
    - Target: Shopify store owners
@@ -267,7 +296,8 @@ Build a Streamlit prototype to demonstrate AI-powered email copy generation usin
 - [ ] Foundation established for production scaling
 
 ## 📊 Prototype Completion Checklist
-- [ ] All 13 action item groups completed
+- [ ] All 15 action item groups completed
+- [ ] Python 3.13 used throughout entire stack
 - [ ] End-to-end testing passed
 - [ ] Demo scenarios prepared and tested
 - [ ] AWS infrastructure functional
