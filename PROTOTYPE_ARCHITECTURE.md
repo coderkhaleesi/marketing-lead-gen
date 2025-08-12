@@ -178,29 +178,85 @@ thrads-prototype/
 └── pyproject.toml                 # Python 3.13 project config
 ```
 
-## 🔄 Workflow
+## 🔄 Detailed Agent Workflow
 
 ```mermaid
 sequenceDiagram
     participant User as 👤 Marketing Manager
     participant UI as 🖥️ Streamlit
-    participant Orch as 🎯 Orchestrator
+    participant AC as ⚡ AgentCore Runtime
+    participant Orch as 🎯 Campaign Orchestrator
     participant Discovery as 🔍 Brand Discovery
-    participant Agents as 🤖 Other Agents
-    participant APIs as 🌐 External APIs
+    participant Collector as 📈 Trend Collector
+    participant Matcher as 🎯 Brand Matcher
+    participant Generator as ✍️ Copy Generator
+    participant PH as 🚀 ProductHunt API
+    participant YT as 🎥 YouTube API
+    participant TW as 🐦 Twitter API
+    participant DDG as 🦆 DuckDuckGo
+    participant PT as 📊 PyTrends
+    participant S3 as 📦 S3
+    participant DDB as 🗄️ DynamoDB
 
-    User->>UI: Select brand type + goal
-    UI->>Orch: Generate campaign
-    Orch->>Discovery: Discover brands from ProductHunt
-    Discovery->>APIs: Search ProductHunt API
-    APIs-->>Discovery: Return brand data
-    Discovery-->>Orch: Classified brands
-    Orch->>Agents: Coordinate workflow with brands
-    Agents->>APIs: Fetch trend data
-    APIs-->>Agents: Return data
-    Agents-->>Orch: Results
-    Orch-->>UI: Complete campaign
-    UI-->>User: Display + export
+    Note over User,DDB: Campaign Generation Workflow
+    
+    User->>UI: Select brand type (Publisher/Advertiser) + campaign goal + region
+    UI->>AC: POST /generate-campaign {brand_type, goal, region}
+    AC->>Orch: Invoke Campaign Orchestrator
+    
+    Note over Orch,S3: Step 1: Brand Discovery
+    Orch->>Discovery: @tool call_brand_discovery(brand_type, search_query)
+    Discovery->>PH: search_producthunt_publishers("conversational AI")
+    PH-->>Discovery: Return 20+ AI platform products
+    Discovery->>PH: get_product_details(product_ids)
+    PH-->>Discovery: Detailed brand profiles
+    Discovery->>Discovery: classify_brand_type(products)
+    Discovery->>S3: Store publishers.json + advertisers.json
+    Discovery-->>Orch: Return classified brands {publishers: [...], advertisers: [...]}
+    
+    Note over Orch,PT: Step 2: Trend Collection & Validation
+    Orch->>Collector: @tool call_trend_collector(region, brand_industry)
+    Collector->>YT: get_youtube_trends(category_id="28", region="US")
+    YT-->>Collector: Trending tech videos
+    Collector->>TW: get_twitter_trends(woeid=23424977)
+    TW-->>Collector: Trending hashtags
+    Collector->>DDG: validate_with_duckduckgo(trend_keywords)
+    DDG-->>Collector: Validation search results
+    Collector->>PT: validate_with_google_trends(trend_keywords)
+    PT-->>Collector: Search volume data
+    Collector->>DDB: Cache validated trends with scores
+    Collector-->>Orch: Return validated trends {trends: [...], scores: [...]}
+    
+    Note over Orch,S3: Step 3: Brand-Trend Matching
+    Orch->>Matcher: @tool call_brand_matcher(brand_name, brand_type, trends)
+    Matcher->>S3: get_brand_profile(selected_brand, brand_type)
+    S3-->>Matcher: Brand profile with keywords + target_audience
+    Matcher->>Matcher: calculate_brand_trend_alignment(brand, trends, customer_perspective)
+    Matcher->>DDB: Store brand matches with alignment scores
+    Matcher-->>Orch: Return top matches {matches: [...], alignment_scores: [...]}
+    
+    Note over Orch,DDB: Step 4: Copy Generation
+    Orch->>Generator: @tool call_copy_generator(brand_matches, goal, customer_perspective)
+    alt Publisher Brand
+        Generator->>Generator: generate_publisher_email_copy(brand_profile, trends, goal)
+        Note right of Generator: Platform growth messaging<br/>App download focus<br/>Developer audience
+    else Advertiser Brand
+        Generator->>Generator: generate_advertiser_email_copy(brand_profile, trends, goal)
+        Note right of Generator: Product benefit messaging<br/>Purchase conversion focus<br/>End user audience
+    end
+    Generator->>Generator: create_trend_hook(top_trend, brand, customer_perspective)
+    Generator->>DDB: Store generated copy variations
+    Generator-->>Orch: Return email copy {subject_lines: [...], body_content: [...], variations: [...]}
+    
+    Note over Orch,UI: Step 5: Results Compilation
+    Orch->>DDB: Store complete campaign results
+    Orch-->>AC: Return campaign {brands, trends, matches, copy}
+    AC-->>UI: Campaign generation complete
+    UI->>UI: Display results in tabs (Trends, Matches, Copy)
+    UI-->>User: Show campaign with export options
+    
+    Note over User,DDB: Success Metrics
+    Note right of User: ✅ Real brands discovered<br/>✅ Trends validated<br/>✅ Customer-specific copy<br/>✅ <60 second generation
 ```
 
 ## 🎯 Prototype Value Demonstration
