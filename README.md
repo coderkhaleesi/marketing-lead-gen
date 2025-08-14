@@ -15,11 +15,11 @@ AI-powered email copy generation using real-time trend analysis. Built with Amaz
 
 ## 🏗️ Architecture
 
-**Streamlit Frontend** → **AgentCore Runtime** → **5 Specialized Agents** → **15 Tools** → **External APIs**
+**Streamlit Frontend** → **AgentCore Runtime** → **4 Specialized Agents** → **15 Tools** → **External APIs**
 
-- **Runtime**: Amazon Bedrock AgentCore with streaming support
+- **Runtime**: Amazon Bedrock AgentCore with Strands Swarm Multi-Agent Pattern
 - **Model**: Claude 3.7 Sonnet (`eu.anthropic.claude-3-7-sonnet-20250219-v1:0`)
-- **Agents**: Trend Agent, Trend Scorer, Copy Generator, Search Agent, Campaign Orchestrator
+- **Agents**: Trend Researcher, Trend Scorer, Copy Writer, Search Specialist
 - **Tools**: 15 specialized @tool functions for API integration
 - **Data**: DynamoDB caching + S3 storage
 - **APIs**: ProductHunt, YouTube, Twitter, Google Trends, DuckDuckGo
@@ -27,84 +27,140 @@ AI-powered email copy generation using real-time trend analysis. Built with Amaz
 ## 🚀 Quick Start
 
 ### Prerequisites
-- AWS CLI configured for `eu-west-1` region
+- AWS CLI configured with valid credentials for `eu-west-1` region
 - Python 3.11+
-- Node.js 18+ (for CDK)
+- Node.js 18+ (for CDK deployment - optional)
 
-### 1. Deploy AWS Infrastructure (Optional)
+### 1. Setup Configuration
 
 ```bash
 # Clone and setup
 git clone <repository-url>
 cd thrads/bedrock-agents-cdk
 
-# Install CDK dependencies
-npm install -g aws-cdk
+# Copy example config and add your API keys
+cp config.example.py config.py
+# Edit config.py and add your API keys or set environment variables:
+# export PRODUCTHUNT_API_KEY="your_key"
+# export YOUTUBE_API_KEY="your_key" 
+# export TWITTER_BEARER_TOKEN="your_token"
+```
+
+### 2. Install Dependencies
+
+```bash
+# Create virtual environment
 python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
-
-# Deploy to AWS
-cdk bootstrap --region eu-west-1
-cdk deploy --region eu-west-1
+pip install -r requirements_streamlit.txt
 ```
 
-### 2. Run Local AgentCore Runtime
+### 3. Run Swarm Runtime
 
 ```bash
-# Setup environment
-cd bedrock-agents-cdk
-source venv/bin/activate
-pip install -r requirements.txt
-pip install -r requirements_streamlit.txt
-
-# Start AgentCore Runtime
-python thrads_agentcore.py
+# Start Swarm AgentCore Runtime
+python thrads_swarm_runtime.py
 ```
 
 **AgentCore will start on:** `http://127.0.0.1:8080`
 - Health check: `http://127.0.0.1:8080/ping`
 - Agent endpoint: `http://127.0.0.1:8080/invocations`
 
-### 3. Launch Streamlit Frontend
+### 4. Launch Streamlit Frontend
 
 ```bash
 # In a new terminal
-cd bedrock-agents-cdk
 source venv/bin/activate
+# Install streamlit if not already installed
+pip install streamlit
 streamlit run streamlit_app.py
 ```
 
 **Streamlit will open:** `http://localhost:8501`
 
-## 🧪 Testing the System
-
-### Quick Test Examples:
-
-1. **Find SaaS Prospects**: "Find trending products on ProductHunt for SaaS companies and generate email copy"
-2. **EdTech Campaign**: "Create an email campaign for EduTech Pro targeting college students"
-3. **Trend Analysis**: "Get trending topics from YouTube and Twitter, then score their relevance for B2B marketing"
-
-### Manual API Testing:
+### 5. Deploy AWS Infrastructure (Optional)
 
 ```bash
-# Test AgentCore directly
+# Install CDK dependencies
+npm install -g aws-cdk
+npm install
+
+# Deploy to AWS (requires valid AWS credentials)
+cdk bootstrap --region eu-west-1
+cdk deploy --region eu-west-1
+```
+
+## 🧪 Testing the System
+
+### Step 1: Start Swarm Runtime
+```bash
+# Terminal 1: Start the swarm runtime
+cd bedrock-agents-cdk
+source venv/bin/activate
+python thrads_swarm_runtime.py
+
+# Should see:
+# INFO:thrads_swarm_runtime:🚀 Starting Thrads.ai Swarm Runtime...
+# INFO:thrads_swarm_runtime:🤖 Created 4 specialized agents
+# INFO:thrads_swarm_runtime:🐝 Creating swarm with config...
+```
+
+### Step 2: Launch Streamlit Frontend
+```bash
+# Terminal 2: Start the frontend
+cd bedrock-agents-cdk
+source venv/bin/activate
+streamlit run streamlit_app.py
+
+# Opens browser at http://localhost:8501
+```
+
+### Step 3: Test Swarm Collaboration
+
+**Via Streamlit UI:**
+1. Select customer type (Publisher/Advertiser)
+2. Choose industry category
+3. Set number of prospects (1-5)
+4. Click "🚀 Generate Thrads Campaign"
+5. Watch agents collaborate autonomously
+
+**Via Direct API:**
+```bash
+# Test swarm directly
 curl -X POST http://127.0.0.1:8080/invocations \
   -H "Content-Type: application/json" \
-  -d '{"prompt": "Find trending products on ProductHunt for SaaS companies"}'
+  -d '{"prompt": "Generate a complete Thrads campaign for Publishers in SaaS Tools industry. Target 2 prospects in US region with goal: Increase Ad Revenue. Use autonomous agent collaboration."}'
 ```
+
+### Expected Swarm Behavior:
+1. **trend_researcher** discovers ProductHunt prospects and collects trends
+2. **trend_scorer** scores and validates trend relevance
+3. **copy_writer** generates personalized emails
+4. **search_specialist** provides additional research if needed
+
+### Success Indicators:
+- ✅ AgentCore health check passes (sidebar shows "✅ AgentCore Online")
+- ✅ Real ProductHunt data retrieved (company names like "Snowglobe", "Macaron AI")
+- ✅ Agent handoffs visible in execution trail ("🤝 Autonomous agent collaboration completed")
+- ✅ Email copy generated and displayed in Campaign Results section
+- ✅ Swarm metadata shows agents_used, handoffs, and execution time
+
+### Common Issues:
+- **ExpiredTokenException**: Run `aws configure` or refresh AWS credentials
+- **AgentCore Offline**: Ensure `thrads_swarm_runtime.py` is running on port 8080
+- **Import Errors**: Activate virtual environment with `source venv/bin/activate`
 
 ## 🛠️ System Components
 
-### Agents & Tools
+### Swarm Agents & Tools
 
 | Agent | Tools | Purpose |
 |-------|-------|----------|
-| **Trend Agent** | `product_hunt_discover`, `get_youtube_trends`, `get_twitter_trends`, `google_trends_fetch`, `save_prospects`, `save_trend_data` | Discover prospects and collect trends |
+| **Trend Researcher** | `product_hunt_discover`, `get_youtube_trends`, `get_twitter_trends`, `google_trends_fetch`, `save_prospects`, `save_trend_data` | Discover prospects and collect trends |
 | **Trend Scorer** | `score_trend_relevance`, `validate_trend_authenticity`, `rank_trends` | Score and validate trends |
-| **Copy Generator** | `generate_prospect_email`, `create_thrads_pitch`, `save_email_copy` | Generate personalized emails |
-| **Search Agent** | `internet_search` | Web search capabilities |
-| **Campaign Orchestrator** | `generate_campaign` | Coordinate multi-agent workflows |
+| **Copy Writer** | `generate_prospect_email`, `create_thrads_pitch`, `save_email_copy` | Generate personalized emails |
+| **Search Specialist** | `internet_search` | Web search capabilities |
 
 ### Configuration
 
@@ -118,7 +174,7 @@ All settings centralized in `config.py`:
 
 **Streamlit Interface**:
 - **AgentCore Status**: Real-time health monitoring
-- **Preset Prompts**: Quick start examples
+- **Swarm Mode**: 4 specialized agents with autonomous handoffs
 - **Execution Trail**: Visual agent/tool usage tracking
 - **Response Display**: Clean output with debug view
 - **Error Handling**: Comprehensive error reporting
@@ -128,30 +184,44 @@ All settings centralized in `config.py`:
 ### Project Structure
 ```
 bedrock-agents-cdk/
-├── thrads_agentcore.py          # Main AgentCore Runtime
-├── streamlit_app.py             # Frontend interface
-├── config.py                    # Centralized configuration
-├── lambda/                      # Agent implementations
-│   ├── trend_acquisition_agent/ # Prospect & trend collection
-│   ├── trend_scoring_agent/     # AI-powered scoring
-│   ├── copy_generation_agent/   # Email generation
-│   ├── search_agent/           # Web search
-│   └── campaign_orchestrator/   # Workflow coordination
-├── bedrock_agents_cdk_stack.py  # AWS infrastructure
-└── requirements.txt             # Dependencies
+├── thrads_swarm_runtime.py          # Main Swarm Runtime
+├── streamlit_app.py                 # Frontend interface
+├── config.py                        # Configuration (gitignored)
+├── config.example.py                # Example configuration
+├── swarm_config.py                  # Swarm configuration
+├── swarm_agents/                    # Agent implementations
+│   ├── trend_researcher.py          # Prospect & trend collection
+│   ├── trend_scorer.py              # AI-powered scoring
+│   ├── copy_writer.py               # Email generation
+│   └── search_specialist.py         # Web search
+├── lambda/                          # Agent tool implementations
+│   ├── trend_acquisition_agent/     # Trend collection tools
+│   ├── trend_scoring_agent/         # Scoring tools
+│   ├── copy_generation_agent/       # Email generation tools
+│   └── search_agent/                # Search tools
+├── bedrock_agents_cdk_stack.py      # AWS infrastructure
+└── requirements.txt                 # Dependencies
 ```
 
 ### Environment Variables
 ```bash
-# Optional API keys for enhanced functionality
-export TWITTER_BEARER_TOKEN="your_token"
-export YOUTUBE_API_KEY="your_key"
-export PRODUCTHUNT_API_KEY="your_key"
+# Required API keys for full functionality
+export PRODUCTHUNT_API_KEY="your_producthunt_key"
+export YOUTUBE_API_KEY="your_youtube_key"
+export TWITTER_BEARER_TOKEN="your_twitter_token"
+
+# Optional AWS configuration
+export AWS_REGION="eu-west-1"
+export TRENDS_TABLE="thrads-trends"
+export PROSPECTS_TABLE="thrads-prospects"
 ```
 
-## 📚 Documentation
+## 🐝 Swarm Multi-Agent Pattern
 
-- [PROTOTYPE_ARCHITECTURE.md](PROTOTYPE_ARCHITECTURE.md) - Detailed system architecture
+**Autonomous Collaboration**: Agents hand off to each other based on expertise and task requirements
+- **trend_researcher** → **trend_scorer** → **copy_writer** → **search_specialist** (if needed)
+- **Safety Configuration**: Max 15 handoffs, 20 iterations, 20min timeout, ping-pong detection
+- **Shared Context**: All agents have access to full conversation history and working memory
 
 ---
 
