@@ -1,0 +1,95 @@
+# Python
+*.pyc
+__pycache__/
+*.pyo
+*.pyd
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+.pytest_cache
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+.env
+bedrock-agents-cdk/.venv
+bedrock-agents-cdk/venv
+
+# CDK
+cdk.out/
+.cdk.staging/
+*.js.map
+bedrock-agents-cdk/cdk.out
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.amazonq
+
+# OS
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Sensitive files
+.env
+.env.local
+.env.*.local
+config.py
+config/secrets.py
+*.pem
+*.key
+*.crt
+
+# AWS
+.aws/
+credentials
+config
+
+# Temporary files
+*.tmp
+*.temp
+.cache/
+
+# Test coverage
+.coverage
+htmlcov/
+
+# Node modules
+node_modules/
+package-lock.json
+
+# Project specific
+archive_for_deletion/
+bedrock-agents-cdk/archive_for_deletion
+bedrock-agents-cdk/tests
+example-learn-reference
+SETUP_VALIDATION_COMPLETE.md
+THRADS_MULTIAGENT_SUMMARY.md
+test_agents.py
