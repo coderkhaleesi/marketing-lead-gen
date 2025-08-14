@@ -1,306 +1,303 @@
 # Thrads.ai - Prototype Architecture
 
 ## 🎯 Prototype Goal
-**Prove AI Value**: Demonstrate to Thrads marketing team how AI can generate better email copy for prospect conversion using real-time trend analysis and automated brand discovery.
+**Generate Prospect Email Copy**: Help Thrads marketing team create compelling email copy for ProductHunt prospects by leveraging real-time social media trends and AI-powered content generation.
 
 ## 🏢 Thrads Business Model Context
 
 **Two Customer Types**:
 1. **Publishers** (e.g., Fuego.io - mobile commerce platform for Shopify brands)
-   - Display ads on their platforms
-   - Need engaging ad copy that converts
-   - Benefit from trend-aware messaging
+   - Need to monetize their platforms with relevant ads
+   - Want trend-aware advertising that converts
+   - Thrads helps them leverage trending content for ad revenue
 
 2. **Advertisers** (e.g., DJI - drone manufacturer)
-   - Create ads for publisher platforms
-   - Need compelling copy that stands out
-   - Want to leverage trending topics for relevance
+   - Need compelling ads that stand out on publisher platforms
+   - Want to capitalize on viral trends for brand awareness
+   - Thrads helps them create trend-powered advertising campaigns
 
-**Our AI Solution**: Generate trend-powered email copy that works for both customer types by discovering real brands from ProductHunt and understanding current social trends.
+**Our AI Solution**: Discover prospects from ProductHunt → Collect applicable social trends → Validate trends → Generate personalized email copy showing how Thrads can help them leverage trends for their advertising/monetization goals.
 
 ## 🏗️ Architecture Overview
 
 ```mermaid
-flowchart TD
-    %% User Interface Layer
-    UI["🖥️ Streamlit App<br/>Brand Selection + Type + Results"]
+flowchart TB
+    %% Top Layer - User Interface
+    UI["🖥️ Streamlit App<br/>Campaign Generator"]
     
-    %% AgentCore Runtime - Central Hub
-    ORCHESTRATOR["🎯 Campaign Orchestrator<br/>(Strands Agent)"]
+    %% Second Layer - Runtime
+    RUNTIME["⚡ AgentCore Runtime<br/>thrads_swarm_runtime.py<br/>Port 8080"]
     
-    %% Specialized Agents in Horizontal Layout
-    DISCOVERY["🔍 Brand Discovery<br/>(Strands Agent)"]
-    COLLECTOR["📈 Trend Collector<br/>(Strands Agent)"]
-    MATCHER["🎯 Brand Matcher<br/>(Strands Agent)"]
-    GENERATOR["✍️ Copy Generator<br/>(Strands Agent)"]
+    %% Third Layer - Swarm Agents
+    subgraph SWARM ["🐝 Strands Swarm Multi-Agent System"]
+        direction LR
+        RESEARCHER["📊 Trend Researcher<br/>6 tools"]
+        SCORER["🎯 Trend Scorer<br/>3 tools"]
+        WRITER["✍️ Copy Writer<br/>3 tools"]
+        SEARCH["🔍 Search Specialist<br/>1 tool"]
+    end
     
-    %% Agent Tools - Organized by Function
-    PH_SEARCH["🚀 ProductHunt Search<br/>@tool search_producthunt_publishers"]
-    PH_DETAILS["📋 ProductHunt Details<br/>@tool get_product_details"]
-    PH_CLASSIFY["🏷️ Brand Classifier<br/>@tool classify_brand_type"]
+    %% Fourth Layer - Tools (Grouped by Agent)
+    subgraph RESEARCH_TOOLS ["Trend Research Tools"]
+        PH_TOOL["🚀 product_hunt_discover"]
+        YT_TOOL["🎥 get_youtube_trends"]
+        TW_TOOL["🐦 get_twitter_trends"]
+        GT_TOOL["📊 google_trends_fetch"]
+        SAVE_PROSPECT["💾 save_prospects"]
+        SAVE_TREND["💾 save_trend_data"]
+    end
     
-    YT_TOOL["🎥 YouTube Tool<br/>@tool get_youtube_trends"]
-    TW_TOOL["🐦 Twitter Tool<br/>@tool get_twitter_trends"]
-    DDG_TOOL["🦆 DuckDuckGo Tool<br/>@tool validate_with_duckduckgo"]
-    PT_TOOL["📊 PyTrends Tool<br/>@tool validate_with_google_trends"]
+    subgraph SCORE_TOOLS ["Trend Scoring Tools"]
+        SCORE_TOOL["🎯 score_trend_relevance"]
+        VALIDATE_TOOL["✅ validate_trend_authenticity"]
+        RANK_TOOL["📊 rank_trends"]
+    end
     
-    BRAND_TOOL["🏢 Brand Tool<br/>@tool get_brand_profile"]
-    ALIGN_TOOL["🎯 Alignment Tool<br/>@tool calculate_brand_trend_alignment"]
+    subgraph WRITE_TOOLS ["Email Generation Tools"]
+        EMAIL_TOOL["📧 generate_prospect_email"]
+        PITCH_TOOL["🎯 create_thrads_pitch"]
+        SAVE_EMAIL["💾 save_email_copy"]
+    end
     
-    PUB_EMAIL["📧 Publisher Email<br/>@tool generate_publisher_email_copy"]
-    ADV_EMAIL["📨 Advertiser Email<br/>@tool generate_advertiser_email_copy"]
-    HOOK_TOOL["🎣 Hook Tool<br/>@tool create_trend_hook"]
+    subgraph SEARCH_TOOLS ["Search Tools"]
+        SEARCH_TOOL["🌐 internet_search"]
+    end
     
-    %% Data Layer
-    DDB["🗄️ DynamoDB<br/>Caching & Results"]
-    S3["📦 S3<br/>Brand Database"]
+    %% Fifth Layer - External Services
+    subgraph APIS ["External APIs"]
+        direction TB
+        PRODUCTHUNT["🚀 ProductHunt GraphQL"]
+        YOUTUBE["🎥 YouTube Data API v3"]
+        TWITTER["🐦 Twitter API v1.1"]
+        PYTRENDS["📊 Google Trends (PyTrends)"]
+        DUCKDUCKGO["🦆 DuckDuckGo Search"]
+    end
     
-    %% External Services
-    PRODUCTHUNT["🚀 ProductHunt API"]
-    YOUTUBE["🎥 YouTube API v3"]
-    TWITTER["🐦 Twitter API v1.1"]
-    DUCKDUCKGO["🦆 DuckDuckGo"]
-    PYTRENDS["📊 PyTrends"]
-    BEDROCK["🧠 Amazon Bedrock<br/>Claude 3.7 Sonnet"]
+    %% Fifth Layer - AWS Services
+    subgraph AWS ["AWS Services"]
+        direction TB
+        BEDROCK["🧠 Amazon Bedrock<br/>Claude 3.7 Sonnet<br/>eu-west-1"]
+        DDB["🗄️ DynamoDB<br/>Trends & Prospects"]
+        S3["📦 S3<br/>Brand Knowledge"]
+    end
     
     %% Main Flow
-    UI --> ORCHESTRATOR
+    UI --> RUNTIME
+    RUNTIME --> SWARM
     
-    %% Agent Coordination
-    ORCHESTRATOR --> DISCOVERY
-    ORCHESTRATOR --> COLLECTOR
-    ORCHESTRATOR --> MATCHER
-    ORCHESTRATOR --> GENERATOR
+    %% Agent to Tools
+    RESEARCHER --> RESEARCH_TOOLS
+    SCORER --> SCORE_TOOLS
+    WRITER --> WRITE_TOOLS
+    SEARCH --> SEARCH_TOOLS
     
-    %% Agent-Tool Relationships
-    DISCOVERY --> PH_SEARCH
-    DISCOVERY --> PH_DETAILS
-    DISCOVERY --> PH_CLASSIFY
-    
-    COLLECTOR --> YT_TOOL
-    COLLECTOR --> TW_TOOL
-    COLLECTOR --> DDG_TOOL
-    COLLECTOR --> PT_TOOL
-    
-    MATCHER --> BRAND_TOOL
-    MATCHER --> ALIGN_TOOL
-    
-    GENERATOR --> PUB_EMAIL
-    GENERATOR --> ADV_EMAIL
-    GENERATOR --> HOOK_TOOL
-    
-    %% Tool-API Connections
-    PH_SEARCH --> PRODUCTHUNT
-    PH_DETAILS --> PRODUCTHUNT
+    %% Tools to External APIs
+    PH_TOOL --> PRODUCTHUNT
     YT_TOOL --> YOUTUBE
     TW_TOOL --> TWITTER
-    DDG_TOOL --> DUCKDUCKGO
-    PT_TOOL --> PYTRENDS
+    GT_TOOL --> PYTRENDS
+    SEARCH_TOOL --> DUCKDUCKGO
     
-    %% Data Connections
-    DISCOVERY --> S3
-    BRAND_TOOL --> S3
-    ORCHESTRATOR --> DDB
-    DISCOVERY --> DDB
-    COLLECTOR --> DDB
-    MATCHER --> DDB
-    GENERATOR --> DDB
+    %% Tools to AWS Services
+    SAVE_PROSPECT --> DDB
+    SAVE_TREND --> DDB
+    SAVE_EMAIL --> DDB
     
-    %% AI Model Connections
-    ORCHESTRATOR --> BEDROCK
-    DISCOVERY --> BEDROCK
-    COLLECTOR --> BEDROCK
-    MATCHER --> BEDROCK
-    GENERATOR --> BEDROCK
+    %% AI Connections
+    SWARM --> BEDROCK
+    SCORE_TOOL --> BEDROCK
+    VALIDATE_TOOL --> BEDROCK
+    EMAIL_TOOL --> BEDROCK
+    PITCH_TOOL --> BEDROCK
     
     %% Styling
     classDef ui fill:#E3F2FD,stroke:#1976D2,stroke-width:3px,color:#000
-    classDef orchestrator fill:#FFF3E0,stroke:#F57C00,stroke-width:3px,color:#000
+    classDef runtime fill:#FFF3E0,stroke:#F57C00,stroke-width:3px,color:#000
     classDef agent fill:#E8F5E8,stroke:#388E3C,stroke-width:2px,color:#000
-    classDef tool fill:#F3E5F5,stroke:#7B1FA2,stroke-width:2px,color:#000
+    classDef tool fill:#F3E5F5,stroke:#7B1FA2,stroke-width:1px,color:#000
     classDef data fill:#FFF8E1,stroke:#FBC02D,stroke-width:2px,color:#000
     classDef external fill:#FFEBEE,stroke:#D32F2F,stroke-width:2px,color:#000
     classDef ai fill:#E1F5FE,stroke:#0288D1,stroke-width:3px,color:#000
     
     class UI ui
-    class ORCHESTRATOR orchestrator
-    class DISCOVERY,COLLECTOR,MATCHER,GENERATOR agent
-    class PH_SEARCH,PH_DETAILS,PH_CLASSIFY,YT_TOOL,TW_TOOL,DDG_TOOL,PT_TOOL,BRAND_TOOL,ALIGN_TOOL,PUB_EMAIL,ADV_EMAIL,HOOK_TOOL tool
+    class RUNTIME runtime
+    class RESEARCHER,SCORER,WRITER,SEARCH agent
+    class PH_TOOL,YT_TOOL,TW_TOOL,GT_TOOL,SAVE_PROSPECT,SAVE_TREND,SCORE_TOOL,VALIDATE_TOOL,RANK_TOOL,EMAIL_TOOL,PITCH_TOOL,SAVE_EMAIL,SEARCH_TOOL tool
     class DDB,S3 data
-    class PRODUCTHUNT,YOUTUBE,TWITTER,DUCKDUCKGO,PYTRENDS external
+    class PRODUCTHUNT,YOUTUBE,TWITTER,PYTRENDS,DUCKDUCKGO external
     class BEDROCK ai
 ```
 
-## 🤖 Agent & Tool Specifications
+## 🐝 Swarm Multi-Agent Implementation
 
-| Agent | Purpose | Tools | Model |
-|-------|---------|-------|-------|
-| **🎯 Campaign Orchestrator** | Main coordinator | None (orchestrates others) | Claude 3.7 Sonnet |
-| **🔍 Brand Discovery** | Discover real brands from ProductHunt | `search_producthunt_publishers()`, `get_product_details()`, `classify_brand_type()` | Claude 3.7 Sonnet |
-| **📈 Trend Collector** | Collect & validate trending content | `get_youtube_trends()`, `get_twitter_trends()`, `validate_with_duckduckgo()`, `validate_with_google_trends()` | Claude 3.7 Sonnet |
-| **🎯 Brand Matcher** | Match trends with brands | `get_brand_profile()`, `calculate_brand_trend_alignment()` | Claude 3.7 Sonnet |
-| **✍️ Copy Generator** | Generate customer-specific email copy | `generate_publisher_email_copy()`, `generate_advertiser_email_copy()`, `create_trend_hook()` | Claude 3.7 Sonnet |
+**Runtime**: Amazon Bedrock AgentCore with Strands Swarm Multi-Agent Pattern
+**Model**: `eu.anthropic.claude-3-7-sonnet-20250219-v1:0` (eu-west-1)
+**Architecture**: 4 specialized agents with autonomous handoffs
+
+### Agent Specializations
+
+| Agent | Tools | Purpose | Handoff Criteria |
+|-------|-------|---------|------------------|
+| **Trend Researcher** | `product_hunt_discover`, `get_youtube_trends`, `get_twitter_trends`, `google_trends_fetch`, `save_prospects`, `save_trend_data` | Discover prospects and collect trends | When trends are collected and validated |
+| **Trend Scorer** | `score_trend_relevance`, `validate_trend_authenticity`, `rank_trends` | Score and validate trends | When trends are scored and ranked |
+| **Copy Writer** | `generate_prospect_email`, `create_thrads_pitch`, `save_email_copy` | Generate personalized emails | When email copy is generated |
+| **Search Specialist** | `internet_search` | Web search capabilities | When additional research is needed |
+
+### Swarm Configuration
+
+```python
+# Development Configuration
+max_handoffs: 15
+max_iterations: 20
+execution_timeout: 1200.0  # 20 minutes
+node_timeout: 300.0        # 5 minutes per agent
+repetitive_handoff_detection_window: 8
+repetitive_handoff_min_unique_agents: 3
+```
 
 ## 📁 Project Structure
 
 ```
-thrads-prototype/
-├── infrastructure/                # Python Infrastructure (Python 3.13)
-│   ├── agentcore_setup.py        # AgentCore Runtime setup
-│   ├── aws_resources.py          # DynamoDB + S3 setup
-│   └── deployment.py             # Deployment scripts
-├── agents/                        # Strands Agents (Python 3.13)
-│   ├── campaign_orchestrator.py
-│   ├── brand_discovery.py
-│   ├── trend_collector.py
-│   ├── brand_matcher.py
-│   └── copy_generator.py
-├── tools/                         # Agent Tools (@tool) (Python 3.13)
-│   ├── discovery_tools.py        # ProductHunt API
-│   ├── collection_tools.py       # YouTube + Twitter
-│   ├── validation_tools.py       # DuckDuckGo + PyTrends
-│   ├── matching_tools.py         # Brand lookup + alignment
-│   └── generation_tools.py       # Publisher/Advertiser email copy
-├── streamlit_app/                 # Streamlit Interface (Python 3.13)
-│   ├── app.py
-│   ├── components/
-│   └── utils/
-├── data/                          # Sample Data
-│   └── brands/
-│       ├── publishers.json        # Publisher brands from ProductHunt
-│       ├── advertisers.json       # Advertiser brands from ProductHunt
-│       └── target_brands.json     # Combined brand database
-├── runtime/                       # AgentCore Runtime (Python 3.13)
-│   ├── app.py                     # Runtime entrypoints
-│   ├── handlers.py                # Agent handlers
-│   └── agentcore_client.py        # AgentCore Python client
-├── requirements.txt               # Python 3.13 dependencies
-└── pyproject.toml                 # Python 3.13 project config
+thrads/
+├── bedrock-agents-cdk/              # Main implementation directory
+│   ├── thrads_swarm_runtime.py      # Swarm AgentCore Runtime (main entry point)
+│   ├── streamlit_app.py             # Streamlit frontend interface
+│   ├── config.py                    # Centralized configuration (gitignored)
+│   ├── config.example.py            # Example configuration
+│   ├── swarm_config.py              # Swarm-specific configuration
+│   ├── swarm_agents/                # Swarm agent implementations
+│   │   ├── __init__.py
+│   │   ├── trend_researcher.py      # Prospect & trend collection agent
+│   │   ├── trend_scorer.py          # AI-powered trend scoring agent
+│   │   ├── copy_writer.py           # Email generation agent
+│   │   └── search_specialist.py     # Web search agent
+│   ├── lambda/                      # Agent tool implementations
+│   │   ├── trend_acquisition_agent/ # Trend collection tools
+│   │   ├── trend_scoring_agent/     # Scoring tools
+│   │   ├── copy_generation_agent/   # Email generation tools
+│   │   └── search_agent/            # Search tools
+│   ├── bedrock_agents_cdk/          # AWS CDK infrastructure
+│   │   └── bedrock_agents_cdk_stack.py
+│   ├── requirements.txt             # Python dependencies
+│   ├── requirements_streamlit.txt   # Streamlit dependencies
+│   └── archive_for_deletion/        # Unused code (gitignored)
+├── .amazonq/                        # Amazon Q development rules
+├── README.md                        # Project documentation
+└── PROTOTYPE_ARCHITECTURE.md        # This file
 ```
 
-## 🔄 Detailed Agent Workflow
+## 🔄 Swarm Agent Collaboration Sequence
 
 ```mermaid
 sequenceDiagram
     participant User as 👤 Marketing Manager
     participant UI as 🖥️ Streamlit
-    participant AC as ⚡ AgentCore Runtime
-    participant Orch as 🎯 Campaign Orchestrator
-    participant Discovery as 🔍 Brand Discovery
-    participant Collector as 📈 Trend Collector
-    participant Matcher as 🎯 Brand Matcher
-    participant Generator as ✍️ Copy Generator
+    participant Runtime as ⚡ Swarm Runtime
+    participant Researcher as 📊 Trend Researcher
+    participant Scorer as 🎯 Trend Scorer
+    participant Writer as ✍️ Copy Writer
+    participant Search as 🔍 Search Specialist
     participant PH as 🚀 ProductHunt API
     participant YT as 🎥 YouTube API
     participant TW as 🐦 Twitter API
-    participant DDG as 🦆 DuckDuckGo
     participant PT as 📊 PyTrends
-    participant S3 as 📦 S3
+    participant Bedrock as 🧠 Claude 3.7
     participant DDB as 🗄️ DynamoDB
 
-    Note over User,DDB: Campaign Generation Workflow
+    Note over User,DDB: Autonomous Swarm Collaboration
     
-    User->>UI: Select brand type (Publisher/Advertiser) + campaign goal + region
-    UI->>AC: POST /generate-campaign {brand_type, goal, region}
-    AC->>Orch: Invoke Campaign Orchestrator
+    User->>UI: Select customer type + industry + prospects count
+    UI->>Runtime: POST /invocations {campaign_request}
+    Runtime->>Researcher: Start swarm with trend research
     
-    Note over Orch,S3: Step 1: Brand Discovery
-    Orch->>Discovery: @tool call_brand_discovery(brand_type, search_query)
-    Discovery->>PH: search_producthunt_publishers("conversational AI")
-    PH-->>Discovery: Return 20+ AI platform products
-    Discovery->>PH: get_product_details(product_ids)
-    PH-->>Discovery: Detailed brand profiles
-    Discovery->>Discovery: classify_brand_type(products)
-    Discovery->>S3: Store publishers.json + advertisers.json
-    Discovery-->>Orch: Return classified brands {publishers: [...], advertisers: [...]}
+    Note over Researcher,PH: Phase 1: Prospect Discovery & Trend Collection
+    Researcher->>PH: product_hunt_discover(customer_type, category)
+    PH-->>Researcher: Return real prospects (Snowglobe, Macaron AI, etc.)
+    Researcher->>YT: get_youtube_trends(prospect_category, region)
+    YT-->>Researcher: Trending videos in prospect's industry
+    Researcher->>TW: get_twitter_trends(prospect_location)
+    TW-->>Researcher: Local trending hashtags and topics
+    Researcher->>PT: google_trends_fetch(trend_keywords)
+    PT-->>Researcher: Search volume validation
+    Researcher->>DDB: save_prospects() + save_trend_data()
     
-    Note over Orch,PT: Step 2: Trend Collection & Validation
-    Orch->>Collector: @tool call_trend_collector(region, brand_industry)
-    Collector->>YT: get_youtube_trends(category_id="28", region="US")
-    YT-->>Collector: Trending tech videos
-    Collector->>TW: get_twitter_trends(woeid=23424977)
-    TW-->>Collector: Trending hashtags
-    Collector->>DDG: validate_with_duckduckgo(trend_keywords)
-    DDG-->>Collector: Validation search results
-    Collector->>PT: validate_with_google_trends(trend_keywords)
-    PT-->>Collector: Search volume data
-    Collector->>DDB: Cache validated trends with scores
-    Collector-->>Orch: Return validated trends {trends: [...], scores: [...]}
+    Note over Researcher,Scorer: Autonomous Handoff #1
+    Researcher->>Scorer: Handoff with collected trends and prospects
     
-    Note over Orch,S3: Step 3: Brand-Trend Matching
-    Orch->>Matcher: @tool call_brand_matcher(brand_name, brand_type, trends)
-    Matcher->>S3: get_brand_profile(selected_brand, brand_type)
-    S3-->>Matcher: Brand profile with keywords + target_audience
-    Matcher->>Matcher: calculate_brand_trend_alignment(brand, trends, customer_perspective)
-    Matcher->>DDB: Store brand matches with alignment scores
-    Matcher-->>Orch: Return top matches {matches: [...], alignment_scores: [...]}
+    Note over Scorer,Bedrock: Phase 2: AI-Powered Trend Scoring
+    Scorer->>Bedrock: score_trend_relevance(trends, prospect_data)
+    Bedrock-->>Scorer: Relevance scores (0-100)
+    Scorer->>Bedrock: validate_trend_authenticity(trends)
+    Bedrock-->>Scorer: Authenticity validation
+    Scorer->>Scorer: rank_trends(scored_trends)
     
-    Note over Orch,DDB: Step 4: Copy Generation
-    Orch->>Generator: @tool call_copy_generator(brand_matches, goal, customer_perspective)
-    alt Publisher Brand
-        Generator->>Generator: generate_publisher_email_copy(brand_profile, trends, goal)
-        Note right of Generator: Platform growth messaging<br/>App download focus<br/>Developer audience
-    else Advertiser Brand
-        Generator->>Generator: generate_advertiser_email_copy(brand_profile, trends, goal)
-        Note right of Generator: Product benefit messaging<br/>Purchase conversion focus<br/>End user audience
+    Note over Scorer,Writer: Autonomous Handoff #2
+    Scorer->>Writer: Handoff with ranked trends and prospect data
+    
+    Note over Writer,Bedrock: Phase 3: Personalized Email Generation
+    Writer->>Bedrock: generate_prospect_email(prospect, top_trends)
+    Bedrock-->>Writer: Personalized email copy
+    Writer->>Bedrock: create_thrads_pitch(prospect_type, trends)
+    Bedrock-->>Writer: Thrads value proposition
+    Writer->>DDB: save_email_copy(generated_emails)
+    
+    Note over Writer,Search: Optional Handoff (if needed)
+    alt Additional Research Needed
+        Writer->>Search: Handoff for market research
+        Search->>Search: internet_search(competitor_analysis)
+        Search-->>Writer: Additional context
     end
-    Generator->>Generator: create_trend_hook(top_trend, brand, customer_perspective)
-    Generator->>DDB: Store generated copy variations
-    Generator-->>Orch: Return email copy {subject_lines: [...], body_content: [...], variations: [...]}
     
-    Note over Orch,UI: Step 5: Results Compilation
-    Orch->>DDB: Store complete campaign results
-    Orch-->>AC: Return campaign {brands, trends, matches, copy}
-    AC-->>UI: Campaign generation complete
-    UI->>UI: Display results in tabs (Trends, Matches, Copy)
-    UI-->>User: Show campaign with export options
+    Note over Writer,Runtime: Swarm Completion
+    Writer->>Runtime: Complete swarm task with results
+    Runtime->>UI: Return swarm results + metadata
+    UI-->>User: Display email copy + execution trail
     
     Note over User,DDB: Success Metrics
-    Note right of User: ✅ Real brands discovered<br/>✅ Trends validated<br/>✅ Customer-specific copy<br/>✅ <60 second generation
+    Note right of Runtime: Agents Used: [trend_researcher, trend_scorer, copy_writer]
+    Note right of Runtime: Total Handoffs: 2-3
+    Note right of Runtime: Execution Time: 30-60 seconds
+    Note right of Runtime: Status: COMPLETED
 ```
 
-## 🎯 Prototype Value Demonstration
+## 🚀 Deployment & Execution
 
-### **Demo Interface Input**: 
+### Local Development
+```bash
+# Terminal 1: Start Swarm Runtime
+python thrads_swarm_runtime.py  # Port 8080
 
-**Campaign Manager Selects**:
-1. **Brand Type**: Publisher ∨ Advertiser (dropdown)
-2. **Brand Discovery**: Auto-discover from ProductHunt ∨ Select existing
-3. **Campaign Goal**: Drive App Downloads ∨ Product Launch
-4. **Region**: US, UK, Global (for trend localization)
-5. **Target Audience**: Auto-populated based on brand type
+# Terminal 2: Start Frontend
+streamlit run streamlit_app.py  # Port 8501
+```
 
-**Publisher Example**: ProductHunt AI Platform → Developer Tool Trends → Software Developers
-**Advertiser Example**: ProductHunt Consumer App → Lifestyle Trends → End Users
+### AWS Infrastructure (Optional)
+```bash
+# Deploy DynamoDB tables, S3 bucket, IAM roles
+cdk deploy --region eu-west-1
+```
 
-### **AI Process** (Brand Type Aware):
-1. **Brand Discovery**: 
-   - **Publishers**: Discover developer tools, AI platforms, SaaS platforms from ProductHunt
-   - **Advertisers**: Discover consumer apps, productivity tools, lifestyle products from ProductHunt
-2. **Trend Collection & Validation**: 
-   - **Publisher**: Mobile commerce, e-commerce, app trends
-   - **Advertiser**: Product-specific trends (drones, tech, etc.)
-   - Verify authenticity with DuckDuckGo + PyTrends
-3. **Brand Matching**: Align trends with brand values + customer type context
-4. **Copy Generation**: Create type-specific email copy with relevant hooks
+### API Integration
+- **ProductHunt**: GraphQL API with Bearer token authentication
+- **YouTube**: Data API v3 with API key
+- **Twitter**: API v1.1 with Bearer token
+- **Google Trends**: PyTrends library (no API key required)
+- **DuckDuckGo**: Direct search API (no authentication)
 
-### **Output Examples**:
+## 🎯 Success Metrics
 
-**For ProductHunt AI Platform (Publisher)**:
-- **Subject**: "Turn AI Hype Into Developer Platform Revenue"
-- **Body**: "The conversational AI trend is exploding - platforms with developer APIs see 5x higher adoption..."
+### Technical Metrics
+- **Agent Collaboration**: 2-4 autonomous handoffs per campaign
+- **API Integration**: Real data from 5 external APIs
+- **Response Time**: 30-90 seconds for complete campaign
+- **Success Rate**: >90% successful swarm completions
 
-**For ProductHunt Fitness App (Advertiser)**:
-- **Subject**: "Capture the Viral Fitness Challenge Everyone's Doing"
-- **Body**: "Users are obsessed with the latest workout trends - here's the app that's driving engagement..."
+### Business Metrics
+- **Prospect Quality**: Real ProductHunt companies with valid websites
+- **Trend Relevance**: AI-scored trends (>70 relevance score)
+- **Email Personalization**: Company-specific value propositions
+- **Campaign Completeness**: Subject line + body + call-to-action
 
-### **Value Proof**:
-- **Before**: Generic email copy with low engagement + manual brand research
-- **After**: Trend-aware copy with real ProductHunt brands + predicted 25%+ improvement
-- **Demonstration**: Clear ROI for AI-powered marketing with automated brand discovery across Thrads' entire customer base
+---
 
-### **ProductHunt Integration Benefits**:
-- **Real Brand Data**: Discovers actual publishers and advertisers from ProductHunt
-- **Current Market**: Always up-to-date brand information
-- **Relevant Targeting**: Brands similar to Thrad.ai's conversational AI market
-- **Scalable Discovery**: Unlimited brand discovery vs manual curation
+**Built with Amazon Bedrock AgentCore Runtime + Strands Swarm Multi-Agent Pattern**
