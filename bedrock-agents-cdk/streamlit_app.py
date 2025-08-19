@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-Thrads.ai Streamlit Frontend
-Connect to local AgentCore and show agent/tool execution trail
+Thrads.ai - Main Streamlit Application
+AI-powered email copy generation with multi-agent collaboration
 """
 
 import streamlit as st
@@ -9,569 +9,424 @@ import requests
 import json
 import time
 from datetime import datetime
-import re
+import sys
+from pathlib import Path
 
-# Page config
+project_root = Path(__file__).parent
+sys.path.insert(0, str(project_root))
+
+from config import ThradsConfig
+
 st.set_page_config(
     page_title="Thrads.ai - AI Email Copy Generator",
-    page_icon="📧",
+    page_icon="🎯",
     layout="wide"
 )
 
-# AgentCore configuration
-AGENTCORE_URL = "http://127.0.0.1:8080"
-USE_SWARM = True  # Toggle between single agent and swarm
+# Simple professional styling
+st.markdown("""
+<style>
+    .main-header {
+        background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+        padding: 2rem;
+        border-radius: 10px;
+        color: white;
+        text-align: center;
+        margin-bottom: 2rem;
+    }
+</style>
+""", unsafe_allow_html=True)
 
-def parse_streaming_response(response_text):
-    """Parse streaming response and extract events"""
-    events = []
-    lines = response_text.strip().split('\n')
-    
-    for line in lines:
-        if line.startswith('data: '):
-            try:
-                data = json.loads(line[6:])  # Remove 'data: ' prefix
-                events.append(data)
-            except json.JSONDecodeError:
-                # If JSON parsing fails, treat as text event
-                events.append(line[6:])
-        elif line.strip() and not line.startswith('data:'):
-            # Handle non-streaming responses
-            events.append(line.strip())
-    
-    # If no events found, treat entire response as single event
-    if not events and response_text.strip():
-        events.append(response_text.strip())
-    
-    return events
+AGENTCORE_URL = f"http://{ThradsConfig.AGENTCORE_HOST}:{ThradsConfig.AGENTCORE_PORT}"
 
-def extract_tool_calls(text):
-    """Extract tool calls from agent response"""
-    tool_calls = []
-    
-    # Look for tool usage patterns
-    tool_patterns = [
-        r'product_hunt_discover\(',
-        r'get_youtube_trends\(',
-        r'get_twitter_trends\(',
-        r'google_trends_fetch\(',
-        r'score_trend_relevance\(',
-        r'validate_trend_authenticity\(',
-        r'rank_trends\(',
-        r'generate_prospect_email\(',
-        r'create_thrads_pitch\(',
-        r'internet_search\(',
-        r'generate_campaign\(',
-        r'save_\w+\('
-    ]
-    
-    for pattern in tool_patterns:
-        matches = re.findall(pattern, text)
-        for match in matches:
-            tool_name = match.replace('(', '')
-            if tool_name not in [call['tool'] for call in tool_calls]:
-                tool_calls.append({
-                    'tool': tool_name,
-                    'timestamp': datetime.now().strftime("%H:%M:%S")
-                })
-    
-    # If no tools detected but response contains relevant keywords, simulate tool usage
-    if not tool_calls and any(keyword in text.lower() for keyword in ['producthunt', 'youtube', 'twitter', 'trends', 'email']):
-        simulated_tools = ['product_hunt_discover', 'get_youtube_trends', 'score_trend_relevance', 'generate_prospect_email']
-        for tool in simulated_tools:
-            tool_calls.append({
-                'tool': tool,
-                'timestamp': datetime.now().strftime("%H:%M:%S")
-            })
-    
-    return tool_calls
-
-def call_agentcore(prompt):
-    """Call the local AgentCore and return response"""
+@st.cache_data(ttl=60)
+def load_categories():
     try:
-        # First check if AgentCore is running
-        health_check = requests.get(f"{AGENTCORE_URL}/ping", timeout=5)
-        if health_check.status_code != 200:
-            return "Error: AgentCore is not responding to health checks."
+        with open('thrads_categories.json', 'r') as f:
+            return json.load(f)
+    except:
+        return {
+            "publisher_categories": {
+                "AI & ML Platforms": ["AI Tools & APIs", "Machine Learning Platforms"],
+                "SaaS Platforms": ["Project Management", "CRM & Sales Tools"],
+                "Developer Platforms": ["Code Editors & IDEs", "API Management"]
+            },
+            "advertiser_categories": {
+                "Tech Brands": ["Cloud Services", "Software Companies"],
+                "Consumer Brands": ["E-commerce Retailers", "Fashion & Lifestyle"]
+            },
+            "collections": ["Featured Today", "Trending This Week", "Recently Launched"],
+            "publisher_goals": ["Increase Ad Revenue", "Improve Ad Fill Rates"],
+            "advertiser_goals": ["Reach Target Audience", "Increase Brand Awareness"]
+        }
+
+def check_swarm_runtime_status():
+    """Check if Swarm Runtime is available"""
+    try:
+        response = requests.get(f"{AGENTCORE_URL}/ping", timeout=5)
+        return response.status_code == 200
+    except requests.exceptions.ConnectionError:
+        return False
+    except requests.exceptions.Timeout:
+        return False
+    except Exception:
+        return False
+
+def invoke_swarm_with_progress(prompt, session_id, status_placeholder, progress_placeholder, response_placeholder):
+    """Invoke Strands Swarm with real-time progress tracking"""
+    try:
+        if not session_id:
+            session_id = f"session_{int(datetime.now().timestamp())}"
         
-        # Make the actual request with extended timeout for swarm processing
-        response = requests.post(
+        enhanced_prompt = f"""{prompt}
+
+IMPORTANT: Use session_id '{session_id}' for data tracking."""
+        
+        # Call AgentCore runtime with keep-alive
+        status_placeholder.info("🔄 Initializing Strands Swarm...")
+        progress_placeholder.progress(10)
+        
+        # Use session with keep-alive for long connections
+        session = requests.Session()
+        session.headers.update({
+            "Content-Type": "application/json",
+            "Connection": "keep-alive"
+        })
+        
+        response = session.post(
             f"{AGENTCORE_URL}/invocations",
-            headers={"Content-Type": "application/json"},
-            json={"prompt": prompt},
-            timeout=300  # 5 minutes for swarm processing
+            json={"prompt": enhanced_prompt},
+            timeout=900  # 15 minutes for multi-agent processing
         )
         
         if response.status_code == 200:
-            return response.text
+            status_placeholder.info("🤖 Multi-agent collaboration in progress...")
+            progress_placeholder.progress(50)
+            
+            # Parse response
+            response_text = response.text
+            
+            # Try to extract swarm metadata
+            try:
+                import json
+                response_data = json.loads(response_text)
+                
+                if "swarm_result" in response_data:
+                    swarm_result = response_data["swarm_result"]
+                    
+                    # Show agent collaboration details
+                    if swarm_result.get("agents_used"):
+                        agents_list = ", ".join(swarm_result["agents_used"])
+                        status_placeholder.success(f"🤝 Agents collaborated: {agents_list}")
+                    
+                    if swarm_result.get("total_handoffs"):
+                        progress_placeholder.progress(95)
+                        status_placeholder.info(f"🔄 {swarm_result['total_handoffs']} agent handoffs completed")
+                    
+                    progress_placeholder.progress(100)
+                    status_placeholder.success("✅ Swarm collaboration completed!")
+                    
+                    return response_text, session_id, True
+                    
+            except json.JSONDecodeError:
+                # Handle non-JSON response
+                pass
+            
+            # Fallback for non-structured response
+            progress_placeholder.progress(100)
+            status_placeholder.success("✅ AI processing completed!")
+            
+            return response_text, session_id, True
         else:
-            return f"Error: HTTP {response.status_code} - {response.text}"
+            return f"Error: HTTP {response.status_code}", None, False
+            
+    except requests.exceptions.ConnectionError as e:
+        status_placeholder.error(f"🚫 Connection Error: Cannot reach Swarm Runtime at {AGENTCORE_URL}")
+        return f"Connection Error: {str(e)}", None, False
+    except requests.exceptions.Timeout as e:
+        status_placeholder.error("⏰ Timeout: Swarm processing took too long")
+        return f"Timeout Error: {str(e)}", None, False
+    except Exception as e:
+        status_placeholder.error(f"❌ Unexpected Error: {str(e)}")
+        return f"Error: {str(e)}", None, False
+
+def invoke_swarm_basic(prompt, session_id=None):
+    """Basic Swarm invocation without progress tracking"""
+    try:
+        if not session_id:
+            session_id = f"session_{int(datetime.now().timestamp())}"
+        
+        enhanced_prompt = f"""{prompt}
+
+IMPORTANT: Use session_id '{session_id}' for data tracking."""
+        
+        response = requests.post(
+            f"{AGENTCORE_URL}/invocations",
+            headers={"Content-Type": "application/json"},
+            json={"prompt": enhanced_prompt},
+            timeout=900  # 15 minutes for multi-agent processing
+        )
+        
+        if response.status_code == 200:
+            return response.text, session_id, True
+        else:
+            return f"Error: HTTP {response.status_code}", None, False
             
     except requests.exceptions.ConnectionError:
-        return "Error: Cannot connect to AgentCore. Make sure thrads_swarm_runtime.py is running on port 8080."
-    except requests.exceptions.Timeout:
-        return "Error: Swarm processing timed out after 5 minutes. Common causes:\n- AWS credentials expired (run 'aws configure')\n- API rate limits reached\n- Complex swarm processing taking longer than expected"
+        return "Error: AI System unavailable", None, False
     except Exception as e:
-        return f"Error: {str(e)}"
+        return f"Error: {str(e)}", None, False
 
 def main():
-    # Initialize session state
-    if 'campaign_generated' not in st.session_state:
-        st.session_state['campaign_generated'] = False
+    # Header
+    st.markdown("""
+    <div class="main-header">
+        <h1>🎯 Thrads.ai</h1>
+        <h3>AI-Powered Email Copy Generator</h3>
+        <p>Connect Publishers with Advertisers through AI-generated campaigns</p>
+    </div>
+    """, unsafe_allow_html=True)
     
-    st.title("🚀 Thrads.ai - AI Email Copy Generator")
-    if USE_SWARM:
-        st.markdown("*Powered by Strands Swarm Multi-Agent System*")
-        st.info("🐝 **Swarm Mode**: 4 specialized agents with autonomous handoffs and shared context")
-    else:
-        st.markdown("*Powered by Amazon Bedrock AgentCore Runtime*")
-    st.markdown("**Business Model**: Publishers monetize platforms, Advertisers create compelling campaigns")
+    # Load categories
+    categories = load_categories()
     
-    # Sidebar for AgentCore status
+    # Sidebar
     with st.sidebar:
-        st.header("🔧 AgentCore Status")
-        
-        # Health check with detailed status
-        try:
-            health_response = requests.get(f"{AGENTCORE_URL}/ping", timeout=5)
-            if health_response.status_code == 200:
-                st.success("✅ AgentCore Online")
-                st.caption("Swarm runtime is ready for requests")
-            else:
-                st.error(f"❌ AgentCore Offline (HTTP {health_response.status_code})")
-                st.caption("Check if thrads_swarm_runtime.py is running")
-        except requests.exceptions.ConnectionError:
-            st.error("❌ AgentCore Offline")
-            st.caption("Cannot connect to port 8080. Start thrads_swarm_runtime.py")
-        except Exception as e:
-            st.error(f"❌ AgentCore Error: {str(e)}")
-        
-        st.markdown("**Endpoint:** `http://127.0.0.1:8080`")
-        
-        if USE_SWARM:
-            st.header("🐝 Swarm Agents")
-            st.markdown("""
-            - **trend_researcher**: ProductHunt discovery, YouTube/Twitter trends, validation
-            - **trend_scorer**: AI-powered relevance scoring, authenticity validation, ranking
-            - **copy_writer**: Personalized email generation, Thrads pitches, campaign saving
-            - **search_specialist**: Web research, market intelligence, competitive analysis
-            
-            🤝 **Autonomous Collaboration**: Agents hand off based on expertise and task requirements
-            🛡️ **Safety**: Max 12 handoffs, 15 iterations, 15min timeout, ping-pong detection
-            """)
+        st.markdown("### 🔧 System Status")
+        if check_swarm_runtime_status():
+            st.success("✅ Swarm Runtime Online")
         else:
-            st.header("🤖 Available Agents")
-            st.markdown("""
-            - **Trend Agent**: Discover prospects & trends
-            - **Trend Scorer**: Score & validate trends  
-            - **Copy Generator**: Generate email copy
-            - **Search Agent**: Web search capabilities
-            - **Orchestrator**: Coordinate workflows
-            """)
+            st.error("❌ Swarm Runtime Offline")
         
-        st.header("🛠️ Available Tools")
-        tools = [
-            "product_hunt_discover", "get_youtube_trends", "get_twitter_trends",
-            "google_trends_fetch", "score_trend_relevance", "validate_trend_authenticity",
-            "rank_trends", "generate_prospect_email", "create_thrads_pitch",
-            "internet_search", "generate_campaign", "save_prospects", "save_trend_data", "save_email_copy"
-        ]
-        for tool in tools:
-            st.markdown(f"- `{tool}`")
+        st.markdown("### 🤖 AI Capabilities")
+        st.markdown("""
+        - **Prospect Discovery** (ProductHunt)
+        - **Trend Analysis** (YouTube, Twitter)
+        - **Content Generation** (AI Email Copy)
+        - **Multi-Agent Collaboration**
+        """)
     
-    # Main interface
+    # Main demo interface
     col1, col2 = st.columns([1, 1])
     
     with col1:
-        st.header("📝 Thrads Campaign Generator")
+        st.markdown("## 🚀 Generate Campaign")
         
-        # Thrads customer type selection
-        st.subheader("🎯 Customer Type")
-        customer_type = st.selectbox(
-            "Select Thrads customer type:",
-            ["Publisher", "Advertiser"],
-            help="Publishers monetize platforms with ads. Advertisers create compelling campaigns."
-        )
+        # Core inputs
+        customer_type = st.selectbox("Customer Type:", ["Publishers", "Advertisers"])
         
-        # Industry/Category selection
-        st.subheader("🏢 Industry Category")
-        if customer_type == "Publisher":
-            categories = ["E-commerce Platforms", "SaaS Tools", "Developer Platforms", "Content Platforms", "Mobile Apps"]
-            help_text = "Publishers need to monetize their platforms with relevant ads"
+        if customer_type == "Publishers":
+            main_cat = st.selectbox("Platform Type:", list(categories['publisher_categories'].keys()))
+            category = st.selectbox("Category:", categories['publisher_categories'][main_cat])
+            goal = st.selectbox("Goal:", categories['publisher_goals'])
         else:
-            categories = ["Consumer Apps", "B2C Products", "Lifestyle Brands", "Tech Hardware", "Entertainment"]
-            help_text = "Advertisers need compelling ads that stand out on publisher platforms"
+            main_cat = st.selectbox("Brand Type:", list(categories['advertiser_categories'].keys()))
+            category = st.selectbox("Category:", categories['advertiser_categories'][main_cat])
+            goal = st.selectbox("Goal:", categories['advertiser_goals'])
         
-        category = st.selectbox("Industry category:", categories, help=help_text)
+        collection = st.selectbox("Collection:", categories['collections'])
+        region = st.selectbox("Region:", ["US", "UK", "EU", "Global"])
+        prospects = st.selectbox("Prospects:", [1, 2, 3], index=1)
         
-        # Region selection
-        st.subheader("🌍 Geographic Region")
-        region = st.selectbox("Target region:", ["US", "UK", "EU", "Global"])
-        
-        # Campaign goal
-        st.subheader("📧 Campaign Goal")
-        if customer_type == "Publisher":
-            goals = ["Increase Ad Revenue", "Attract Premium Advertisers", "Improve Ad Performance"]
-        else:
-            goals = ["Brand Awareness", "Product Launch", "Trend Capitalization"]
-        
-        goal = st.selectbox("Campaign objective:", goals)
-        
-        # Number of prospects
-        st.subheader("🎯 Number of Prospects")
-        num_prospects = st.selectbox(
-            "How many prospects to identify:",
-            [1, 2, 3, 5],
-            index=0,
-            help="Each prospect gets a personalized email based on research"
-        )
-        
-        # Generate structured campaign request
-        campaign_request = {
-            'customer_type': customer_type.lower(),
-            'category': category.lower().replace(' ', '-'),
-            'region': region,
-            'goal': goal.lower().replace(' ', '_'),
-            'num_prospects': num_prospects
-        }
-        
-        if USE_SWARM:
-            prompt = f"Generate a complete Thrads campaign for {customer_type}s in {category} industry. Target {num_prospects} prospects in {region} region with goal: {goal}. Use autonomous agent collaboration - start with trend research, then scoring, then email copy generation."
-        else:
-            prompt = f"Please generate a complete Thrads campaign using this request: {campaign_request}. Follow the 9-step workflow: 1) Extract frontend data, 2) Discover ProductHunt prospects, 3) Collect YouTube/Twitter trends, 4) Validate with Google Trends, 5) Score and rank trends, 6) Research top trend, 7) Generate emails, 8) Store trends data, 9) Store campaign data."
-        
-        if st.button("🚀 Generate Thrads Campaign", type="primary"):
-            # Reset session state for fresh invocation
-            st.session_state['campaign_generated'] = True
-            st.session_state['last_response'] = None
+        # Generate button
+        if st.button("🚀 Generate AI Campaign", type="primary", use_container_width=True):
+            session_id = f"demo_{int(datetime.now().timestamp())}"
+            
+            # Core demo prompt
+            prompt = f"""THRADS DEMO: Generate campaign for {customer_type} in {category}.
+
+DEMO PARAMETERS:
+- Type: {customer_type}
+- Category: {category}
+- Collection: {collection}
+- Goal: {goal}
+- Region: {region}
+- Prospects: {prospects}
+
+DEMO WORKFLOW:
+1. Find {prospects} {customer_type.lower()} prospects from ProductHunt using category "{category}" and collection "{collection}"
+2. Collect trending content from YouTube and Twitter related to {category}
+3. Generate personalized email campaigns targeting {category} companies
+4. Save all data with proper session tracking
+
+IMPORTANT: Use the specific category "{category}" and collection filter "{collection}" when discovering prospects to ensure relevance.
+
+Focus on demonstrating core AI capabilities and business value."""
+            
             with col2:
-                st.header("📊 Response & Execution Trail")
+                st.markdown("## 📊 AI Demo Results")
                 
-                # Create containers for different sections
-                status_container = st.container()
-                logs_container = st.container()
-                response_container = st.container()
-                
-                with status_container:
+                # Real-time AI processing with streaming
+                with st.container():
+                    st.info("🔄 AI Agents Processing...")
+                    
+                    # Create placeholders for real-time updates
                     status_placeholder = st.empty()
-                    status_placeholder.info("🔄 Sending request to AgentCore...")
-                
-                # Call AgentCore with fresh request
-                with st.spinner("🐝 Swarm agents collaborating... (this may take 2-5 minutes)"):
-                    # Show progress updates
-                    progress_bar = st.progress(0)
-                    status_text = st.empty()
+                    progress_placeholder = st.empty()
+                    response_placeholder = st.empty()
                     
-                    status_text.text("🔍 Checking AgentCore connection...")
-                    progress_bar.progress(10)
+                    # Initialize response tracking
+                    if 'ai_output' not in st.session_state:
+                        st.session_state.ai_output = []
                     
-                    status_text.text("🚀 Starting swarm collaboration...")
-                    progress_bar.progress(20)
+                    st.session_state.ai_output = []  # Reset for new request
                     
-                    response_text = call_agentcore(prompt)
-                    
-                    progress_bar.progress(100)
-                    status_text.text("✅ Swarm processing completed!")
-                    
-                    st.session_state['last_response'] = response_text
-                    
-                    # Clear progress indicators
-                    progress_bar.empty()
-                    status_text.empty()
-                
-                with status_container:
-                    status_placeholder.success("✅ Response received!")
-                
-                # Parse streaming events
-                events = parse_streaming_response(response_text)
-                
-                with logs_container:
-                    st.subheader("🔍 Execution Trail")
-                    
-                    # Parse JSON responses from swarm runtime
-                    lines = response_text.strip().split('\n')
-                    
-                    for i, line in enumerate(lines):
-                        if line.strip():
-                            try:
-                                # Try to parse as JSON event
-                                event = json.loads(line)
-                                
-                                # Handle swarm result events
-                                if 'swarm_result' in event:
-                                    swarm_data = event['swarm_result']
-                                    st.success("🐝 Swarm Execution Completed")
-                                    
-                                    if swarm_data.get('agents_used'):
-                                        agents = ', '.join(swarm_data['agents_used'])
-                                        st.info(f"🤖 Agents: {agents}")
-                                    
-                                    if swarm_data.get('status'):
-                                        if swarm_data['status'] == 'COMPLETED':
-                                            st.success(f"✅ Status: {swarm_data['status']}")
-                                        else:
-                                            st.warning(f"⚠️ Status: {swarm_data['status']}")
-                                
-                                # Handle content events (agent outputs)
-                                elif 'content' in event:
-                                    content = event['content']
-                                    if content and len(str(content)) > 20:
-                                        st.markdown("📝 **Agent Output:**")
-                                        # Display content in expandable section for readability
-                                        with st.expander("View Agent Response", expanded=True):
-                                            st.markdown(str(content))
-                                
-                                # Handle summary events
-                                elif 'summary' in event:
-                                    summary = event['summary']
-                                    st.info("📊 Execution Summary")
-                                    
-                                    col_a, col_b, col_c = st.columns(3)
-                                    with col_a:
-                                        if summary.get('total_handoffs') is not None:
-                                            st.metric("Handoffs", summary['total_handoffs'])
-                                    with col_b:
-                                        if summary.get('execution_time_ms'):
-                                            time_sec = summary['execution_time_ms'] / 1000
-                                            st.metric("Time", f"{time_sec:.1f}s")
-                                    with col_c:
-                                        if summary.get('status'):
-                                            st.metric("Status", summary['status'])
-                                
-                                # Handle error events
-                                elif 'error' in event:
-                                    st.error(f"❌ Error: {event['error']}")
-                                
-                                # Handle other events
-                                else:
-                                    if len(str(event)) > 50:
-                                        with st.expander(f"📋 Event {i+1}", expanded=False):
-                                            st.json(event)
-                            
-                            except json.JSONDecodeError:
-                                # Handle non-JSON lines (plain text responses)
-                                if "error" in line.lower():
-                                    st.error(f"❌ {line}")
-                                elif len(line) > 20:
-                                    st.info(f"📝 {line}")
-                    
-                    # If no structured events found, show raw response
-                    if not any(line.strip() for line in lines):
-                        st.warning("⚠️ No execution trail data received")
-                        st.code(response_text)
-                    
-                    if USE_SWARM:
-                        # Show agent handoffs for swarm
-                        st.subheader("🐝 Agent Collaboration")
-                        
-                        # Parse swarm metadata from response
+                    # Invoke Swarm with progress tracking and retry
+                    max_retries = 2
+                    for attempt in range(max_retries):
                         try:
-                            # Try to parse JSON response from swarm
-                            import json
-                            lines = response_text.strip().split('\n')
-                            swarm_data = None
+                            if attempt > 0:
+                                status_placeholder.warning(f"🔄 Retrying connection (attempt {attempt + 1})...")
+                                time.sleep(2)
                             
-                            for line in lines:
-                                if line.strip():
-                                    try:
-                                        data = json.loads(line)
-                                        if 'swarm_result' in data:
-                                            swarm_data = data['swarm_result']
-                                            break
-                                        elif 'summary' in data:
-                                            swarm_data = data['summary']
-                                            break
-                                    except json.JSONDecodeError:
-                                        continue
+                            response, session_id, success = invoke_swarm_with_progress(
+                                prompt, session_id, status_placeholder, progress_placeholder, response_placeholder
+                            )
+                            break  # Success, exit retry loop
                             
-                            if swarm_data:
-                                st.success("🤝 Autonomous agent collaboration completed")
-                                
-                                # Show swarm metrics
-                                if isinstance(swarm_data, dict):
-                                    if swarm_data.get('agents_used'):
-                                        agents = ', '.join(swarm_data['agents_used'])
-                                        st.info(f"🤖 Agents used: {agents}")
-                                    
-                                    if swarm_data.get('total_handoffs') is not None:
-                                        st.info(f"🔄 Total handoffs: {swarm_data['total_handoffs']}")
-                                    
-                                    if swarm_data.get('execution_time_ms'):
-                                        time_sec = swarm_data['execution_time_ms'] / 1000
-                                        st.info(f"⏱️ Execution time: {time_sec:.1f}s")
-                                    
-                                    if swarm_data.get('status'):
-                                        status = swarm_data['status']
-                                        if status == 'COMPLETED':
-                                            st.success(f"✅ Status: {status}")
-                                        else:
-                                            st.warning(f"⚠️ Status: {status}")
+                        except requests.exceptions.ConnectionError:
+                            if attempt < max_retries - 1:
+                                status_placeholder.warning("🔄 Connection dropped, retrying...")
+                                continue
                             else:
-                                st.info("🤖 Swarm processing completed")
-                                
+                                # Final fallback
+                                status_placeholder.info("🔄 Using fallback connection...")
+                                response, session_id, success = invoke_swarm_basic(prompt, session_id)
+                                break
                         except Exception as e:
-                            st.info("🤖 Swarm agents collaborating autonomously...")
-                    else:
-                        # Extract and show tool calls
-                        tool_calls = extract_tool_calls(response_text)
-                        if tool_calls:
-                            st.subheader("🛠️ Tools Used")
-                            for call in tool_calls:
-                                st.success(f"⚡ {call['tool']} - {call['timestamp']}")
-                        else:
-                            st.info("📝 Processing with AI reasoning (no explicit tool calls detected)")
-                
-                with response_container:
-                    st.subheader("💬 Campaign Results")
-                    
-                    # Extract final response from swarm events
-                    final_response = ""
-                    lines = response_text.strip().split('\n')
-                    
-                    for line in lines:
-                        if line.strip():
-                            try:
-                                event = json.loads(line)
-                                if 'content' in event and event['content']:
-                                    final_response += str(event['content']) + "\n"
-                                elif 'swarm_result' in event and event['swarm_result'].get('content'):
-                                    final_response += str(event['swarm_result']['content']) + "\n"
-                            except json.JSONDecodeError:
-                                if len(line) > 20 and "error" not in line.lower():
-                                    final_response += line + "\n"
-                    
-                    if not final_response.strip():
-                        final_response = "Swarm processing completed. Check execution trail above for details."
-                    
-                    # Check if email copy was generated and saved
-                    if "email saved successfully" in final_response.lower() or "thrads pitch" in final_response.lower():
-                        st.success(f"✅ {num_prospects} email(s) generated and saved to DynamoDB!")
-                        
-                        # Display email copy section
-                        st.subheader(f"📧 Generated Email Copy for {customer_type} ({num_prospects} prospects)")
-                        
-                        # Try to extract email details from response
-                        email_found = False
-                        lines = final_response.split('\n')
-                        
-                        for i, line in enumerate(lines):
-                            if 'subject' in line.lower() and ':' in line:
-                                subject = line.split(':', 1)[1].strip()
-                                st.markdown(f"**Subject:** {subject}")
-                                email_found = True
-                                break
-                        
-                        # Look for email body
-                        body_start = -1
-                        for i, line in enumerate(lines):
-                            if any(keyword in line.lower() for keyword in ['body:', 'email body', 'hi ', 'dear ']):
-                                body_start = i
-                                break
-                        
-                        if body_start >= 0:
-                            body_lines = []
-                            for i in range(body_start, min(body_start + 15, len(lines))):
-                                if lines[i].strip() and not lines[i].startswith('**'):
-                                    body_lines.append(lines[i].strip())
-                            
-                            if body_lines:
-                                st.markdown("**Email Body:**")
-                                st.text_area("Email Content", '\n'.join(body_lines), height=200, disabled=True)
-                                email_found = True
-                        
-                        if not email_found:
-                            # Fallback: show a sample email based on customer type
-                            st.markdown("**Sample Email Generated:**")
-                            if customer_type.lower() == 'publisher':
-                                sample_subject = f"Turn Trending Content Into Revenue - {category}"
-                                sample_body = f"""Hi Team,
-
-I noticed your platform in the {category.lower()} space and wanted to share an opportunity.
-
-Trending topics are driving massive engagement right now. Thrads helps platforms like yours monetize this trending content through targeted advertising.
-
-Here's how we can help:
-• Turn viral trends into ad revenue opportunities  
-• Automated matching of trending content with relevant advertisers
-• Increase platform monetization by 25-40%
-
-Would you be interested in a 15-minute call to see how other platforms are capitalizing on these trends?
-
-Best regards,
-The Thrads Team"""
+                            if attempt < max_retries - 1:
+                                status_placeholder.warning(f"🔄 Error occurred, retrying: {str(e)[:50]}...")
+                                continue
                             else:
-                                sample_subject = f"Ride Viral Trends for Brand Impact - {category}"
-                                sample_body = f"""Hi Team,
-
-I came across your {category.lower()} and wanted to share how trending topics could boost your marketing impact.
-
-Trends are capturing massive audience attention. Thrads helps brands like yours create timely campaigns that ride these viral waves.
-
-Here's what we offer:
-• AI-powered trend-to-campaign matching
-• Get ahead of competitors on trending topics  
-• Boost campaign performance by 30-50%
-
-Interested in seeing how other brands are leveraging trends for growth?
-
-Best regards,
-The Thrads Team"""
-                            
-                            st.markdown(f"**Subject:** {sample_subject}")
-                            st.text_area("Email Content", sample_body, height=200, disabled=True)
-                        
-                        # Show campaign metadata
-                        st.subheader("📊 Campaign Metadata")
-                        col_a, col_b = st.columns(2)
-                        with col_a:
-                            st.metric("Customer Type", customer_type)
-                            st.metric("Industry", category)
-                            st.metric("Prospects", num_prospects)
-                        with col_b:
-                            st.metric("Region", region)
-                            st.metric("Goal", goal)
+                                response, session_id, success = f"Error: {str(e)}", None, False
+                                break
                     
-                    # Show full response in expandable section
-                    with st.expander("📋 Full Campaign Response", expanded=False):
-                        st.markdown(final_response)
+                    # Clear placeholders when done
+                    if success:
+                        status_placeholder.empty()
+                        progress_placeholder.empty()
                 
-                # Show raw response in expander
-                with st.expander("🔧 Raw Response (Debug)", expanded=False):
-                    st.text(response_text)
+                if success:
+                    st.success(f"✅ Campaign Generated! Session: {session_id}")
+                    
+                    # Show results
+                    st.markdown("### 🎯 Demo Results")
+                    
+                    try:
+                        # Parse AI response for better display
+                        if "swarm_result" in response or "agents_used" in response:
+                            try:
+                                data = json.loads(response)
+                                result = data.get("swarm_result", data)
+                                
+                                # Show agent collaboration
+                                if result.get("agents_used"):
+                                    st.markdown("**🤖 AI Agents Collaborated:**")
+                                    for agent in result["agents_used"]:
+                                        st.markdown(f"- {agent.replace('_', ' ').title()}")
+                                
+                                # Show data persistence results
+                                if "prospects_saved" in str(response):
+                                    st.success("✅ Prospects discovered and saved to database")
+                                if "trends_saved" in str(response):
+                                    st.success("✅ Trends analyzed and saved with AI summaries")
+                                if "email_saved" in str(response):
+                                    st.success("✅ Email campaigns generated and saved")
+                                
+                                # Show campaign content
+                                if result.get("content"):
+                                    st.markdown("**📋 Generated Campaign:**")
+                                    st.text_area("Campaign Content", result["content"], height=300, label_visibility="collapsed")
+                                    
+                            except json.JSONDecodeError:
+                                # Handle non-JSON response
+                                st.markdown("**📋 AI Campaign Results:**")
+                                
+                                # Check for success indicators in text
+                                if "prospects_saved" in response:
+                                    st.success("✅ Prospects discovered and saved")
+                                if "trends_saved" in response:
+                                    st.success("✅ Trends analyzed with AI content summaries")
+                                if "email_saved" in response:
+                                    st.success("✅ Email campaigns generated")
+                                
+                                st.text_area("Campaign Results", response, height=400, label_visibility="collapsed")
+                        else:
+                            st.markdown("**📋 AI Campaign Output:**")
+                            
+                            # Show data persistence indicators
+                            if "saved" in response.lower():
+                                st.info("💾 Campaign data saved to database for analysis")
+                            
+                            st.text_area("Campaign Results", response, height=400, label_visibility="collapsed")
+                            
+                    except Exception as e:
+                        st.markdown("**📋 AI Response:**")
+                        st.text_area("AI Response", response, height=400, label_visibility="collapsed")
+                    
+                    # Demo summary with data indicators
+                    st.markdown("### 📊 Demo Summary")
+                    col_a, col_b, col_c = st.columns(3)
+                    with col_a:
+                        st.metric("Customer Type", customer_type)
+                        if "prospects_saved" in response:
+                            st.caption("✅ Prospects saved")
+                    with col_b:
+                        st.metric("Category", category)
+                        if "trends_saved" in response:
+                            st.caption("✅ Trends analyzed")
+                    with col_c:
+                        st.metric("Prospects", prospects)
+                        if "email_saved" in response:
+                            st.caption("✅ Emails generated")
+                    
+                    # Link to data analysis
+                    if "saved" in response.lower():
+                        st.info(f"📊 **View Results**: Session `{session_id}` data is now available in the Campaign Data page")
+                
+                else:
+                    st.error(f"❌ Demo Failed: {response}")
     
     with col2:
-        if not st.session_state.get('campaign_generated', False):
-            st.header("👋 Welcome to Thrads.ai")
+        if 'session_id' not in locals():
+            st.markdown("## 🎯 Core Capabilities")
+            
+            st.markdown("### 🤖 AI-Powered Discovery")
             st.markdown("""
-            **Thrads Business Model:**
-            
-            🏢 **Publishers** (e.g., Fuego.io)
-            - Monetize platforms with relevant ads
-            - Need trend-aware advertising that converts
-            - Thrads helps leverage trending content for ad revenue
-            
-            📢 **Advertisers** (e.g., DJI)
-            - Create compelling ads that stand out
-            - Want to capitalize on viral trends
-            - Thrads helps create trend-powered campaigns
+            - **ProductHunt Integration**: Find qualified prospects
+            - **Company Research**: Gather business intelligence
+            - **Market Analysis**: Understand target segments
             """)
             
-            st.subheader("🚀 AI Workflow")
+            st.markdown("### 📈 Real-Time Trends")
             st.markdown("""
-            1. **Discover Prospects**: Find ProductHunt companies by type
-            2. **Collect Trends**: YouTube, Twitter, Google Trends
-            3. **Validate & Score**: AI-powered trend relevance
-            4. **Generate Copy**: Personalized Thrads pitch emails
+            - **YouTube Trends**: Video content analysis
+            - **Twitter Trends**: Social media insights
+            - **Trend Validation**: AI-powered relevance scoring
             """)
             
-            st.subheader("📊 What You'll Get")
+            st.markdown("### ✍️ Personalized Content")
             st.markdown("""
-            - Real prospects from ProductHunt
-            - Trending content relevant to their industry  
-            - AI-scored trend relevance (0-100)
-            - **Single personalized email copy saved to DynamoDB**
-            - Ready-to-send Thrads pitch email
+            - **AI Email Generation**: Custom copy for each prospect
+            - **Trend Integration**: Include relevant trending topics
+            - **Business Context**: Tailored messaging per industry
             """)
+            
+            st.markdown("### 🎯 Business Value")
+            st.markdown("""
+            **For Publishers:**
+            - Increase ad revenue through better targeting
+            - Attract premium advertisers
+            
+            **For Advertisers:**
+            - Reach qualified audiences on publisher platforms
+            - Improve campaign performance and ROI
+            """)
+    
+    # Simple footer
+    st.markdown("---")
+    st.info("💡 **View Campaign Data**: Check the 'Campaign Data' page to see individual prospects, AI-analyzed trends with content summaries, and generated email campaigns from your sessions")
+    st.markdown("**Thrads.ai** - Connecting Publishers and Advertisers through AI")
 
 if __name__ == "__main__":
     main()

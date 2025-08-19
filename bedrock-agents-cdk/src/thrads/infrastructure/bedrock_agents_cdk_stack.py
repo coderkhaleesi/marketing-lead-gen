@@ -10,6 +10,10 @@ from aws_cdk import aws_dynamodb as dynamodb
 from aws_cdk import aws_s3 as s3
 from constructs import Construct
 
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).parent.parent.parent.parent))
+
 from config import ThradsConfig
 
 class BedrockAgentsCdkStack(Stack):
@@ -85,7 +89,7 @@ class BedrockAgentsCdkStack(Stack):
                     "bedrock:InvokeModelWithResponseStream"
                 ],
                 resources=[
-                    f"arn:aws:bedrock:{self.region}::foundation-model/{ThradsConfig.BEDROCK_MODEL_ID}"
+                    f"arn:aws:bedrock:{ThradsConfig.BEDROCK_REGION}::foundation-model/{ThradsConfig.BEDROCK_MODEL_ID}"
                 ]
             )
         )

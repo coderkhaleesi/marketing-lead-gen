@@ -1,0 +1,19 @@
+{
+  "publisher_categories": {
+    "AI & ML Platforms": ["AI Tools & APIs", "Machine Learning Platforms", "Computer Vision Apps", "NLP & Language Tools"],
+    "Developer Platforms": ["Code Editors & IDEs", "API Management", "Developer Analytics", "Testing & Debugging"],
+    "SaaS Platforms": ["Project Management", "CRM & Sales Tools", "Marketing Automation", "Analytics Dashboards"],
+    "Content Platforms": ["Blogging Platforms", "Video Streaming", "Podcast Platforms", "News & Media Sites"],
+    "Mobile Apps": ["Productivity Apps", "Utility Apps", "Social Apps", "Gaming Apps"]
+  },
+  "advertiser_categories": {
+    "Tech Brands": ["Cloud Services", "Software Companies", "Hardware Manufacturers", "Cybersecurity Brands"],
+    "Consumer Brands": ["E-commerce Retailers", "Fashion & Lifestyle", "Food & Beverage", "Travel & Hospitality"],
+    "Financial Services": ["Fintech Companies", "Banking & Credit", "Investment Platforms", "Insurance Companies"],
+    "B2B Services": ["Consulting Firms", "Marketing Agencies", "Legal Services", "HR & Recruiting"],
+    "Education & Training": ["Online Learning", "Professional Certification", "Corporate Training", "Coding Bootcamps"]
+  },
+  "collections": ["Featured Today", "Trending This Week", "Recently Launched", "Top Rated", "Most Popular"],
+  "publisher_goals": ["Increase Ad Revenue", "Improve Ad Fill Rates", "Optimize Ad Placement", "Attract Premium Advertisers"],
+  "advertiser_goals": ["Reach Target Audience", "Increase Brand Awareness", "Drive App Downloads", "Generate Quality Leads", "Improve ROAS"]
+}

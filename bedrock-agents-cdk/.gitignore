@@ -26,15 +26,18 @@ wheels/
 venv/
 ENV/
 env/
+
+# Environment variables
 .env
-bedrock-agents-cdk/.venv
-bedrock-agents-cdk/venv
+.env.*
+.env.local
+.env.*.local
+!.env.example
 
 # CDK
 cdk.out/
 .cdk.staging/
 *.js.map
-bedrock-agents-cdk/cdk.out
 
 # IDE
 .vscode/
@@ -58,19 +61,17 @@ Thumbs.db
 logs/
 
 # Sensitive files
-.env
-.env.local
-.env.*.local
-config.py
-config/secrets.py
 *.pem
 *.key
 *.crt
+*.p12
+*.pfx
+secrets.json
+credentials.json
 
 # AWS
 .aws/
 credentials
-config
 
 # Temporary files
 *.tmp
@@ -84,12 +85,3 @@ htmlcov/
 # Node modules
 node_modules/
 package-lock.json
-
-# Project specific
-archive_for_deletion/
-bedrock-agents-cdk/archive_for_deletion
-bedrock-agents-cdk/tests
-example-learn-reference
-SETUP_VALIDATION_COMPLETE.md
-THRADS_MULTIAGENT_SUMMARY.md
-test_agents.py
