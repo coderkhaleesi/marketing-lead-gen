@@ -3,27 +3,30 @@ Trend Collection Agent - Multi-Source Trend Gathering
 Individual modular agent for Strands Swarm collaboration
 """
 
+from src.thrads.tools.hackernews_trends_tool import collect_hackernews_trends
+from src.thrads.tools.reddit_trends_tool import collect_reddit_trends
+from src.thrads.tools.data_persistence_tool import save_trends_data
+from src.thrads.tools.parallel_trend_collector import collect_trends_parallel_sync
+from src.thrads.tools.category_trends_tool import collect_category_trends
+from src.thrads.tools.twitter_trends_tool import collect_twitter_trends
+from src.thrads.tools.youtube_trends_tool import collect_youtube_trends
+from config import ThradsConfig
+from strands import Agent
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent.parent.parent))
 
-from strands import Agent
-from config import ThradsConfig
-from src.thrads.tools.youtube_trends_tool import collect_youtube_trends
-from src.thrads.tools.twitter_trends_tool import collect_twitter_trends
-from src.thrads.tools.category_trends_tool import collect_category_trends
-from src.thrads.tools.parallel_trend_collector import collect_trends_parallel_sync
-from src.thrads.tools.data_persistence_tool import save_trends_data
 
 def create_trend_collection_agent() -> Agent:
     """Create autonomous trend collection agent for Strands Swarm"""
-    
+
     return Agent(
         name="trend_collection_agent",
         model=ThradsConfig.BEDROCK_MODEL_ID,
         tools=[
             collect_youtube_trends,
-            collect_twitter_trends,
+            collect_reddit_trends,
+            collect_hackernews_trends,
             collect_category_trends,
             collect_trends_parallel_sync,
             save_trends_data
@@ -40,26 +43,28 @@ SWARM COLLABORATION:
 
 CAPABILITIES:
 - Collect viral YouTube content by category
-- Gather Twitter trends by region and topic
-- Find industry-specific trending topics
+- Fetch Hacker News trending stories relevant to the category
+- Collect Reddit subreddit trends for the category
+- Validate keywords via Google Trends
+- Fetch GitHub trending repos (weekly) for dev-heavy categories
 - Save comprehensive trend data with source attribution
 
 WORKFLOW:
 1. Analyze prospect categories and locations from swarm memory
-2. Use collect_trends_parallel_sync for FAST concurrent collection from multiple sources
-3. Fallback to individual tools if parallel collection fails
-4. Save all trend data with source tracking
+2. Use collect_trends_parallel_sync for FAST concurrent collection. Always pass sources=['youtube','google_trends','github','hackernews','reddit'] and the current category and region.
+3. If parallel collection fails or returns insufficient trends (< 15), fallback to individual tools: collect_youtube_trends, collect_hackernews_trends, collect_reddit_trends, and collect_category_trends.
+4. Save all trend data with source tracking using save_trends_data, grouping by collection source.
 5. Hand off to validation_agent for trend validation
 
 PARALLEL PROCESSING:
 - ALWAYS try collect_trends_parallel_sync FIRST for speed
-- Collects from YouTube, Twitter, and Google Trends simultaneously
+- Collects from YouTube, Google Trends, GitHub, Hacker News, and Reddit simultaneously
 - Uses intelligent throttling to respect API limits
 - 3x faster than sequential collection
 
 HANDOFF CRITERIA:
 Pass to validation_agent when you have:
-- Collected trends from 3+ sources (YouTube, Twitter, Category)
+- Collected trends from 3+ sources (include at least 2 of: YouTube, Google Trends, Hacker News, Reddit, GitHub)
 - Gathered 20+ total trends across all sources
 - Saved trend data with proper source attribution
 - Ensured geographic and category coverage for all prospects

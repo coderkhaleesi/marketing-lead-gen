@@ -21,10 +21,14 @@ from config import ThradsConfig
 from src.thrads.agents import create_swarm_agents
 
 # Configure logging
+ThradsConfig.ensure_local_dirs()  # Create log directory if it doesn't exist
 logging.basicConfig(
     level=getattr(logging, ThradsConfig.LOG_LEVEL.upper()),
-    format="%(levelname)s | %(name)s | %(message)s",
-    handlers=[logging.StreamHandler()]
+    format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
+    handlers=[
+        logging.StreamHandler(),  # Console output
+        logging.FileHandler(ThradsConfig.LOCAL_LOG_FILE)  # File output
+    ]
 )
 logger = logging.getLogger(__name__)
 
